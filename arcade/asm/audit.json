@@ -1,0 +1,2868 @@
+{
+  "elf_sha256": "4430435aaa7c9b32ebbc37f17171e0ac89aed3291e51c186f734872034b5bfb3",
+  "assembly_only": true,
+  "assembly_compile_inputs": [
+    "../asm/kernel/uzeboxVideoEngineCore.s",
+    "../asm/runtime/video.s",
+    "../generated/game_blitter_turbo.s",
+    "../generated/namco_waves.s",
+    "../generated/game_sprite_assets.s",
+    "../asm/runtime/core.s",
+    "../../kernel/uzeboxSoundEngineCore.s",
+    "../../kernel_local/restore.s",
+    "../asm/runtime/namco.s",
+    "../asm/runtime/sound_driver.s",
+    "../asm/runtime/prototype.s",
+    "../asm/runtime/stage_cache.s",
+    "../../kernel/spiram.s",
+    "../../kernel_local/actor_aligned.s",
+    "../../kernel_local/actor_fragment.s",
+    "../../kernel_local/scene_overlay.s",
+    "../../kernel_local/terrain_lookup.s",
+    "../../kernel_local/voice_fast.s",
+    "../../kernel_local/contact_fast.s",
+    "../../kernel_local/player_entry.s",
+    "../../kernel_local/pitch_fast.s",
+    "../asm/runtime/game_core.s",
+    "../asm/runtime/enemy_core.s",
+    "../asm/runtime/rock_core.s",
+    "../asm/runtime/combat_core.s",
+    "../asm/runtime/life_core.s",
+    "../asm/runtime/progress_core.s",
+    "../asm/runtime/fruit_core.s",
+    "../asm/runtime/frontend_core.s",
+    "../asm/runtime/tutorial_core.s",
+    "../asm/runtime/entrance_core.s",
+    "../generated/game_tiles.s",
+    "../asm/optimized/draw_enemies.s",
+    "../asm/optimized/enemy_fire.s",
+    "../asm/optimized/rock_access.s",
+    "../../kernel_local/actor_quad.s"
+  ],
+  "compiler_baseline_modules": 16,
+  "toolchain_runtime_members": [
+    "libgcc.a(_exit.o)",
+    "libgcc.a(_copy_data.o)",
+    "libgcc.a(_clear_bss.o)"
+  ],
+  "function_count": 179,
+  "function_bytes_by_origin": {
+    "hand replacement": 21894,
+    "existing assembly": 3832
+  },
+  "hand_replacements": [
+    {
+      "function": "SetSpriteVisibility",
+      "source": "arcade/asm/optimized/video_sys.s"
+    },
+    {
+      "function": "ProcessSprites",
+      "source": "arcade/asm/optimized/video_sys.s"
+    },
+    {
+      "function": "DisplayLogo",
+      "source": "arcade/asm/optimized/video_sys.s"
+    },
+    {
+      "function": "InitializeVideoMode",
+      "source": "arcade/asm/optimized/video_sys.s"
+    },
+    {
+      "function": "VideoModeVsync",
+      "source": "arcade/asm/optimized/video_sys.s"
+    },
+    {
+      "function": "SetPalette",
+      "source": "arcade/asm/optimized/video_sys.s"
+    },
+    {
+      "function": "WaitVsync",
+      "source": "arcade/asm/optimized/video_sys.s"
+    },
+    {
+      "function": "wdt_init",
+      "source": "arcade/asm/optimized/core_sys.s"
+    },
+    {
+      "function": "Initialize",
+      "source": "arcade/asm/optimized/core_sys.s"
+    },
+    {
+      "function": "ReadButtons",
+      "source": "arcade/asm/optimized/core_sys.s"
+    },
+    {
+      "function": "ReadControllers",
+      "source": "arcade/asm/optimized/core_sys.s"
+    },
+    {
+      "function": "FormatEeprom",
+      "source": "arcade/asm/optimized/core_sys.s"
+    },
+    {
+      "function": "isEepromFormatted",
+      "source": "arcade/asm/optimized/core_sys.s"
+    },
+    {
+      "function": "NamcoWriteFrequency",
+      "source": "arcade/asm/optimized/namco.s"
+    },
+    {
+      "function": "NamcoFillQueue",
+      "source": "arcade/asm/optimized/namco.s"
+    },
+    {
+      "function": "ArcadeSoundRequest",
+      "source": "arcade/asm/optimized/sound_driver.s"
+    },
+    {
+      "function": "ArcadeSoundPending",
+      "source": "arcade/asm/optimized/sound_driver.s"
+    },
+    {
+      "function": "ArcadeSoundInit",
+      "source": "arcade/asm/optimized/sound_driver.s"
+    },
+    {
+      "function": "ArcadeSoundClearRequests",
+      "source": "arcade/asm/optimized/sound_driver.s"
+    },
+    {
+      "function": "Track",
+      "source": "arcade/asm/optimized/sound_driver.s"
+    },
+    {
+      "function": "Music",
+      "source": "arcade/asm/optimized/sound_driver.s"
+    },
+    {
+      "function": "ArcadeSoundTick",
+      "source": "arcade/asm/optimized/sound_driver.s"
+    },
+    {
+      "function": "ArcadeSoundApply",
+      "source": "arcade/asm/optimized/sound_driver.s"
+    },
+    {
+      "function": "DrawEnemiesRotating",
+      "source": "arcade/asm/optimized/draw_enemies.s"
+    },
+    {
+      "function": "DrawRock",
+      "source": "arcade/asm/optimized/scene_render.s"
+    },
+    {
+      "function": "LargeActor",
+      "source": "arcade/asm/optimized/scene_render.s"
+    },
+    {
+      "function": "Enemy",
+      "source": "arcade/asm/optimized/scene_render.s"
+    },
+    {
+      "function": "DrawStatus",
+      "source": "arcade/asm/optimized/scene_render.s"
+    },
+    {
+      "function": "DrawSceneBackground",
+      "source": "arcade/asm/optimized/scene_render.s"
+    },
+    {
+      "function": "DrawRocksAndEnemies",
+      "source": "arcade/asm/optimized/scene_render.s"
+    },
+    {
+      "function": "ArcadeApplyRoundVisuals",
+      "source": "arcade/asm/optimized/scene_render.s"
+    },
+    {
+      "function": "ArcadeBlink1P",
+      "source": "arcade/asm/optimized/scene_render.s"
+    },
+    {
+      "function": "Hose",
+      "source": "arcade/asm/optimized/scene_render.s"
+    },
+    {
+      "function": "ArcadeTitleDrawDiff",
+      "source": "arcade/asm/optimized/scene_render.s"
+    },
+    {
+      "function": "ArcadeEepromLoad",
+      "source": "arcade/asm/optimized/scene_render.s"
+    },
+    {
+      "function": "ArcadeEepromSave",
+      "source": "arcade/asm/optimized/scene_render.s"
+    },
+    {
+      "function": "DrawTutorial",
+      "source": "arcade/asm/optimized/scene_render.s"
+    },
+    {
+      "function": "ArcadeLifeSound",
+      "source": "arcade/asm/optimized/prototype_core.s"
+    },
+    {
+      "function": "FillGameAudio",
+      "source": "arcade/asm/optimized/prototype_core.s"
+    },
+    {
+      "function": "TileSprite",
+      "source": "arcade/asm/optimized/prototype_core.s"
+    },
+    {
+      "function": "DrawForeground",
+      "source": "arcade/asm/optimized/prototype_core.s"
+    },
+    {
+      "function": "DrawScene",
+      "source": "arcade/asm/optimized/prototype_core.s"
+    },
+    {
+      "function": "CoopSwapPlayer",
+      "source": "arcade/asm/optimized/coop_core.s"
+    },
+    {
+      "function": "CoopCopyToP2",
+      "source": "arcade/asm/optimized/coop_core.s"
+    },
+    {
+      "function": "CoopInitRound",
+      "source": "arcade/asm/optimized/coop_core.s"
+    },
+    {
+      "function": "CoopUntetherSlot",
+      "source": "arcade/asm/optimized/coop_core.s"
+    },
+    {
+      "function": "CoopDecodePad",
+      "source": "arcade/asm/optimized/coop_core.s"
+    },
+    {
+      "function": "CoopLatchPump",
+      "source": "arcade/asm/optimized/coop_core.s"
+    },
+    {
+      "function": "CoopTryKnockout",
+      "source": "arcade/asm/optimized/coop_core.s"
+    },
+    {
+      "function": "CoopCrushTick",
+      "source": "arcade/asm/optimized/coop_core.s"
+    },
+    {
+      "function": "CoopNearestPlayer",
+      "source": "arcade/asm/optimized/coop_core.s"
+    },
+    {
+      "function": "PrepareTutorial",
+      "source": "arcade/asm/optimized/prototype_core.s"
+    },
+    {
+      "function": "ArcadeDrawActors",
+      "source": "arcade/asm/optimized/prototype_core.s"
+    },
+    {
+      "function": "ArcadeInputFrame",
+      "source": "arcade/asm/optimized/prototype_core.s"
+    },
+    {
+      "function": "ArcadeFrame",
+      "source": "arcade/asm/optimized/prototype_core.s"
+    },
+    {
+      "function": "ArcadePublishCamera",
+      "source": "arcade/asm/optimized/prototype_core.s"
+    },
+    {
+      "function": "main",
+      "source": "arcade/asm/optimized/prototype_core.s"
+    },
+    {
+      "function": "NetTxPump",
+      "source": "arcade/asm/optimized/uzenet_core.s"
+    },
+    {
+      "function": "NetStart",
+      "source": "arcade/asm/optimized/uzenet_core.s"
+    },
+    {
+      "function": "NetStop",
+      "source": "arcade/asm/optimized/uzenet_core.s"
+    },
+    {
+      "function": "NetPoll",
+      "source": "arcade/asm/optimized/uzenet_core.s"
+    },
+    {
+      "function": "NetExchangeLocal",
+      "source": "arcade/asm/optimized/uzenet_core.s"
+    },
+    {
+      "function": "ArcadeStageCacheInit",
+      "source": "arcade/asm/optimized/stage_cache.s"
+    },
+    {
+      "function": "ArcadeStageCacheRead",
+      "source": "arcade/asm/optimized/stage_cache.s"
+    },
+    {
+      "function": "ArcadeStageCacheWrite",
+      "source": "arcade/asm/optimized/stage_cache.s"
+    },
+    {
+      "function": "ArcadeWriteTile",
+      "source": "arcade/asm/optimized/game_core.s"
+    },
+    {
+      "function": "ArcadeRoundIndex",
+      "source": "arcade/asm/optimized/game_core.s"
+    },
+    {
+      "function": "ArcadeSpawn",
+      "source": "arcade/asm/optimized/game_core.s"
+    },
+    {
+      "function": "Stamp",
+      "source": "arcade/asm/optimized/game_core.s"
+    },
+    {
+      "function": "ArcadeInitStage",
+      "source": "arcade/asm/optimized/game_core.s"
+    },
+    {
+      "function": "ArcadeTurnAllowed",
+      "source": "arcade/asm/optimized/game_core.s"
+    },
+    {
+      "function": "ArcadePlayerMoveTwo",
+      "source": "arcade/asm/optimized/game_core.s"
+    },
+    {
+      "function": "ArcadePlayerFrame",
+      "source": "arcade/asm/optimized/game_core.s"
+    },
+    {
+      "function": "ArcadeCarveFront",
+      "source": "arcade/asm/optimized/game_core.s"
+    },
+    {
+      "function": "ArcadeCarveBack",
+      "source": "arcade/asm/optimized/game_core.s"
+    },
+    {
+      "function": "ArcadePlayerTerrain",
+      "source": "arcade/asm/optimized/game_core.s"
+    },
+    {
+      "function": "ArcadeGameTicks",
+      "source": "arcade/asm/optimized/game_core.s"
+    },
+    {
+      "function": "ArcadeEnemyFireLength",
+      "source": "arcade/asm/optimized/enemy_fire.s"
+    },
+    {
+      "function": "Read",
+      "source": "arcade/asm/optimized/enemy_read.s"
+    },
+    {
+      "function": "ArcadeEnemiesFrame",
+      "source": "arcade/asm/optimized/enemy_frame.s"
+    },
+    {
+      "function": "ArcadeEnemyWalkable",
+      "source": "arcade/asm/optimized/enemy_walkable.s"
+    },
+    {
+      "function": "Pursue",
+      "source": "arcade/asm/optimized/enemy_pursue.s"
+    },
+    {
+      "function": "ArcadeEnemyUpdate",
+      "source": "arcade/asm/optimized/enemy_update.s",
+      "scope": "Manual optimization of compiler-derived control flow; not a from-scratch rewrite"
+    },
+    {
+      "function": "ArcadeEnemyStep",
+      "source": "arcade/asm/optimized/enemy_step.s",
+      "scope": "Compiler-derived movement body; manual early deflation and ten-register allocation; fire address reuses r16:r17, Walk slot in r13"
+    },
+    {
+      "function": "ArcadeEnemyNative",
+      "source": "arcade/asm/optimized/enemy_misc.s"
+    },
+    {
+      "function": "Random",
+      "source": "arcade/asm/optimized/enemy_misc.s"
+    },
+    {
+      "function": "ArcadeEnemyDifficulty",
+      "source": "arcade/asm/optimized/enemy_misc.s"
+    },
+    {
+      "function": "ArcadeEnemiesInit",
+      "source": "arcade/asm/optimized/enemy_misc.s"
+    },
+    {
+      "function": "Open",
+      "source": "arcade/asm/optimized/enemy_misc.s"
+    },
+    {
+      "function": "VerticalPassage",
+      "source": "arcade/asm/optimized/enemy_misc.s"
+    },
+    {
+      "function": "HorizontalPassage",
+      "source": "arcade/asm/optimized/enemy_misc.s"
+    },
+    {
+      "function": "Ghost",
+      "source": "arcade/asm/optimized/enemy_misc.s"
+    },
+    {
+      "function": "Move",
+      "source": "arcade/asm/optimized/enemy_misc.s"
+    },
+    {
+      "function": "ArcadeEnemyFireTick",
+      "source": "arcade/asm/optimized/enemy_misc.s"
+    },
+    {
+      "function": "GhostPassage",
+      "source": "arcade/asm/optimized/enemy_misc.s"
+    },
+    {
+      "function": "ArcadeRockY",
+      "source": "arcade/asm/optimized/rock_access.s"
+    },
+    {
+      "function": "ArcadeRockFlags",
+      "source": "arcade/asm/optimized/rock_access.s"
+    },
+    {
+      "function": "ArcadeRockX",
+      "source": "arcade/asm/optimized/rock_access.s"
+    },
+    {
+      "function": "ArcadeRockHit",
+      "source": "arcade/asm/optimized/rock_access.s"
+    },
+    {
+      "function": "ArcadeRockTimer",
+      "source": "arcade/asm/optimized/rock_access.s"
+    },
+    {
+      "function": "ArcadeRockSprite",
+      "source": "arcade/asm/optimized/rock_access.s"
+    },
+    {
+      "function": "ArcadeRockSet",
+      "source": "arcade/asm/optimized/rock_core.s"
+    },
+    {
+      "function": "ArcadeRocksInit",
+      "source": "arcade/asm/optimized/rock_core.s"
+    },
+    {
+      "function": "Cap",
+      "source": "arcade/asm/optimized/rock_core.s"
+    },
+    {
+      "function": "Shatter",
+      "source": "arcade/asm/optimized/rock_core.s"
+    },
+    {
+      "function": "ArcadeRockStep",
+      "source": "arcade/asm/optimized/rock_core.s"
+    },
+    {
+      "function": "ArcadeRocksFrame",
+      "source": "arcade/asm/optimized/rock_core.s"
+    },
+    {
+      "function": "ArcadeDifficultyStep",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadeScore",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadeAddScore",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "Award",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadeRockAward",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadePopupClear",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadeCombatInit",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadeHarpoonClearCable",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadeHarpoonReset",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadeHarpoonCoordinate",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadeHarpoonDirt",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadeHarpoonHit",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadePumpAdvance",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadeCombatPlayer",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadeHarpoonFrame",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadeEnemyInflationSprite",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "ArcadeEnemyDeflate",
+      "source": "arcade/asm/optimized/combat_core.s"
+    },
+    {
+      "function": "HudTile",
+      "source": "arcade/asm/optimized/life_core.s"
+    },
+    {
+      "function": "ArcadeHudInit",
+      "source": "arcade/asm/optimized/life_core.s"
+    },
+    {
+      "function": "HudDigits",
+      "source": "arcade/asm/optimized/life_core.s"
+    },
+    {
+      "function": "ArcadeHighScore",
+      "source": "arcade/asm/optimized/life_core.s"
+    },
+    {
+      "function": "ArcadeHudRound",
+      "source": "arcade/asm/optimized/life_core.s"
+    },
+    {
+      "function": "ArcadeIntroStart",
+      "source": "arcade/asm/optimized/life_core.s"
+    },
+    {
+      "function": "ArcadeLifeScoreChanged",
+      "source": "arcade/asm/optimized/life_core.s"
+    },
+    {
+      "function": "ArcadeLifeLivesChanged",
+      "source": "arcade/asm/optimized/life_core.s"
+    },
+    {
+      "function": "ArcadeLifeInit",
+      "source": "arcade/asm/optimized/life_core.s"
+    },
+    {
+      "function": "ArcadePlayerHit",
+      "source": "arcade/asm/optimized/life_core.s"
+    },
+    {
+      "function": "ArcadeGameOverTextVisible",
+      "source": "arcade/asm/optimized/life_core.s"
+    },
+    {
+      "function": "ArcadeLifeFrame",
+      "source": "arcade/asm/optimized/life_core.s"
+    },
+    {
+      "function": "ArcadeProgressRespawn",
+      "source": "arcade/asm/optimized/progress_core.s"
+    },
+    {
+      "function": "ArcadeProgressInit",
+      "source": "arcade/asm/optimized/progress_core.s"
+    },
+    {
+      "function": "ArcadeBonusFrame",
+      "source": "arcade/asm/optimized/progress_core.s"
+    },
+    {
+      "function": "ArcadeDirtScore",
+      "source": "arcade/asm/optimized/progress_core.s"
+    },
+    {
+      "function": "ArcadeRoundTimers",
+      "source": "arcade/asm/optimized/progress_core.s"
+    },
+    {
+      "function": "ArcadeEscapeFrame",
+      "source": "arcade/asm/optimized/progress_core.s"
+    },
+    {
+      "function": "ArcadeRoundClear",
+      "source": "arcade/asm/optimized/progress_core.s"
+    },
+    {
+      "function": "ArcadeRoundWait",
+      "source": "arcade/asm/optimized/progress_core.s"
+    },
+    {
+      "function": "ArcadeLoadNextRound",
+      "source": "arcade/asm/optimized/progress_core.s"
+    },
+    {
+      "function": "ArcadeFruitIndex",
+      "source": "arcade/asm/optimized/fruit_core.s"
+    },
+    {
+      "function": "ArcadeFruitValue",
+      "source": "arcade/asm/optimized/fruit_core.s"
+    },
+    {
+      "function": "ArcadeFruitInit",
+      "source": "arcade/asm/optimized/fruit_core.s"
+    },
+    {
+      "function": "ArcadeFruitScore",
+      "source": "arcade/asm/optimized/fruit_core.s"
+    },
+    {
+      "function": "ArcadeFruitFrame",
+      "source": "arcade/asm/optimized/fruit_core.s"
+    },
+    {
+      "function": "ArcadeTitleInit",
+      "source": "arcade/asm/optimized/frontend_core.s"
+    },
+    {
+      "function": "ArcadeTitleTick",
+      "source": "arcade/asm/optimized/frontend_core.s"
+    },
+    {
+      "function": "ContinueText",
+      "source": "arcade/asm/optimized/frontend_core.s"
+    },
+    {
+      "function": "ContinueClock",
+      "source": "arcade/asm/optimized/frontend_core.s"
+    },
+    {
+      "function": "ArcadeContinueInit",
+      "source": "arcade/asm/optimized/frontend_core.s"
+    },
+    {
+      "function": "ArcadeContinueTick",
+      "source": "arcade/asm/optimized/frontend_core.s"
+    },
+    {
+      "function": "ArcadeDemoInit",
+      "source": "arcade/asm/optimized/frontend_core.s"
+    },
+    {
+      "function": "ArcadeDemoStep",
+      "source": "arcade/asm/optimized/frontend_core.s"
+    },
+    {
+      "function": "ArcadeDemoCommand",
+      "source": "arcade/asm/optimized/frontend_core.s"
+    },
+    {
+      "function": "ArcadeDemoFinished",
+      "source": "arcade/asm/optimized/frontend_core.s"
+    },
+    {
+      "function": "ArcadeTutorialInit",
+      "source": "arcade/asm/optimized/tutorial_core.s"
+    },
+    {
+      "function": "ArcadeTutorialStep",
+      "source": "arcade/asm/optimized/tutorial_core.s"
+    },
+    {
+      "function": "Logo",
+      "source": "arcade/asm/optimized/entrance_fx.s"
+    },
+    {
+      "function": "ArcadeEntranceInit",
+      "source": "arcade/asm/optimized/entrance_fx.s"
+    },
+    {
+      "function": "ArcadeEntranceStep",
+      "source": "arcade/asm/optimized/entrance_fx.s"
+    }
+  ],
+  "functions": [
+    {
+      "name": "ArcadeInputFrame",
+      "address": 41030,
+      "bytes": 1530,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 17,
+      "calls": 59,
+      "division_calls": 0,
+      "backward_branches": 13,
+      "static_priority_score": 1802
+    },
+    {
+      "name": "Actor",
+      "address": 60486,
+      "bytes": 916,
+      "object": "actor_quad.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 23,
+      "calls": 17,
+      "division_calls": 0,
+      "backward_branches": 13,
+      "static_priority_score": 1284
+    },
+    {
+      "name": "ArcadeEnemyStep",
+      "address": 50374,
+      "bytes": 1078,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 10,
+      "calls": 25,
+      "division_calls": 0,
+      "backward_branches": 11,
+      "static_priority_score": 1238
+    },
+    {
+      "name": "BlitSpriteExtended",
+      "address": 35072,
+      "bytes": 790,
+      "object": "turbo.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 10,
+      "calls": 11,
+      "division_calls": 0,
+      "backward_branches": 12,
+      "static_priority_score": 950
+    },
+    {
+      "name": "ArcadeLifeFrame",
+      "address": 55646,
+      "bytes": 792,
+      "object": "life_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 5,
+      "calls": 14,
+      "division_calls": 0,
+      "backward_branches": 21,
+      "static_priority_score": 872
+    },
+    {
+      "name": "ArcadeRockStep",
+      "address": 52350,
+      "bytes": 676,
+      "object": "rock_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 12,
+      "calls": 18,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 868
+    },
+    {
+      "name": "Track",
+      "address": 36334,
+      "bytes": 648,
+      "object": "sound_driver.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 8,
+      "calls": 4,
+      "division_calls": 0,
+      "backward_branches": 5,
+      "static_priority_score": 776
+    },
+    {
+      "name": "DrawTutorial",
+      "address": 40066,
+      "bytes": 636,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 8,
+      "calls": 8,
+      "division_calls": 0,
+      "backward_branches": 6,
+      "static_priority_score": 764
+    },
+    {
+      "name": "DrawSceneBackground",
+      "address": 38488,
+      "bytes": 556,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 10,
+      "calls": 15,
+      "division_calls": 0,
+      "backward_branches": 5,
+      "static_priority_score": 716
+    },
+    {
+      "name": "ArcadeBlitFragment",
+      "address": 45666,
+      "bytes": 472,
+      "object": "actor_fragment.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 11,
+      "calls": 4,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 648
+    },
+    {
+      "name": "ArcadeEntranceStep",
+      "address": 59242,
+      "bytes": 580,
+      "object": "entrance_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 3,
+      "calls": 4,
+      "division_calls": 0,
+      "backward_branches": 3,
+      "static_priority_score": 628
+    },
+    {
+      "name": "NetPoll",
+      "address": 44358,
+      "bytes": 524,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 4,
+      "calls": 8,
+      "division_calls": 0,
+      "backward_branches": 24,
+      "static_priority_score": 588
+    },
+    {
+      "name": "ArcadePlayerTerrain",
+      "address": 48804,
+      "bytes": 478,
+      "object": "game_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 6,
+      "calls": 20,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 574
+    },
+    {
+      "name": "ArcadeHarpoonFrame",
+      "address": 54262,
+      "bytes": 420,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 7,
+      "calls": 9,
+      "division_calls": 0,
+      "backward_branches": 7,
+      "static_priority_score": 532
+    },
+    {
+      "name": "ArcadeSoundTick",
+      "address": 37022,
+      "bytes": 442,
+      "object": "sound_driver.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 4,
+      "calls": 16,
+      "division_calls": 0,
+      "backward_branches": 3,
+      "static_priority_score": 506
+    },
+    {
+      "name": "Enemy",
+      "address": 37858,
+      "bytes": 398,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 6,
+      "calls": 3,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 494
+    },
+    {
+      "name": "Shatter",
+      "address": 52024,
+      "bytes": 326,
+      "object": "rock_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 7,
+      "calls": 3,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 438
+    },
+    {
+      "name": "main",
+      "address": 42736,
+      "bytes": 436,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 45,
+      "division_calls": 0,
+      "backward_branches": 6,
+      "static_priority_score": 436
+    },
+    {
+      "name": "ArcadePumpAdvance",
+      "address": 53820,
+      "bytes": 344,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 4,
+      "calls": 4,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 408
+    },
+    {
+      "name": "ArcadeEnemyUpdate",
+      "address": 51452,
+      "bytes": 304,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 5,
+      "calls": 4,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 384
+    },
+    {
+      "name": "ArcadePlayerFrame",
+      "address": 48542,
+      "bytes": 262,
+      "object": "game_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 6,
+      "calls": 3,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 358
+    },
+    {
+      "name": "ArcadeInitStage",
+      "address": 48108,
+      "bytes": 276,
+      "object": "game_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 5,
+      "calls": 13,
+      "division_calls": 0,
+      "backward_branches": 5,
+      "static_priority_score": 356
+    },
+    {
+      "name": "ArcadeFruitFrame",
+      "address": 57610,
+      "bytes": 300,
+      "object": "fruit_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 3,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 348
+    },
+    {
+      "name": "DrawStatus",
+      "address": 38256,
+      "bytes": 232,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 7,
+      "calls": 3,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 344
+    },
+    {
+      "name": "ArcadeHarpoonDirt",
+      "address": 53462,
+      "bytes": 246,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 5,
+      "calls": 6,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 326
+    },
+    {
+      "name": "Hose",
+      "address": 39468,
+      "bytes": 204,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 7,
+      "calls": 6,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 316
+    },
+    {
+      "name": "ArcadeLoadNextRound",
+      "address": 57306,
+      "bytes": 192,
+      "object": "progress_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 7,
+      "calls": 7,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 304
+    },
+    {
+      "name": "LargeActor",
+      "address": 37698,
+      "bytes": 160,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 7,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 272
+    },
+    {
+      "name": "ArcadeEntryTerrain",
+      "address": 46992,
+      "bytes": 268,
+      "object": "player_entry.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 268
+    },
+    {
+      "name": "DrawRock",
+      "address": 37538,
+      "bytes": 160,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 6,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 256
+    },
+    {
+      "name": "NamcoFrequencyStep",
+      "address": 47434,
+      "bytes": 256,
+      "object": "pitch_fast.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 256
+    },
+    {
+      "name": "ArcadeRoundClear",
+      "address": 57016,
+      "bytes": 252,
+      "object": "progress_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 252
+    },
+    {
+      "name": "ArcadeEnemyWalkable",
+      "address": 50074,
+      "bytes": 210,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 2,
+      "calls": 12,
+      "division_calls": 0,
+      "backward_branches": 12,
+      "static_priority_score": 242
+    },
+    {
+      "name": "ArcadeEnemyDeflate",
+      "address": 54826,
+      "bytes": 210,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 2,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 242
+    },
+    {
+      "name": "ArcadeTutorialStep",
+      "address": 58706,
+      "bytes": 242,
+      "object": "tutorial_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 10,
+      "static_priority_score": 242
+    },
+    {
+      "name": "ArcadeStageCacheInit",
+      "address": 44956,
+      "bytes": 224,
+      "object": "stage_cache.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 1,
+      "calls": 16,
+      "division_calls": 0,
+      "backward_branches": 8,
+      "static_priority_score": 240
+    },
+    {
+      "name": "ArcadeEnemiesInit",
+      "address": 49472,
+      "bytes": 156,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 5,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 3,
+      "static_priority_score": 236
+    },
+    {
+      "name": "DrawRocksAndEnemies",
+      "address": 39044,
+      "bytes": 130,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 6,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 226
+    },
+    {
+      "name": "Stamp",
+      "address": 47948,
+      "bytes": 160,
+      "object": "game_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 4,
+      "calls": 10,
+      "division_calls": 0,
+      "backward_branches": 4,
+      "static_priority_score": 224
+    },
+    {
+      "name": "ArcadeApplyRoundVisuals",
+      "address": 39174,
+      "bytes": 214,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 5,
+      "static_priority_score": 214
+    },
+    {
+      "name": "ArcadeWriteTile",
+      "address": 47690,
+      "bytes": 204,
+      "object": "game_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 204
+    },
+    {
+      "name": "ArcadeRoundTimers",
+      "address": 56638,
+      "bytes": 182,
+      "object": "progress_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 1,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 198
+    },
+    {
+      "name": "ArcadeEscapeFrame",
+      "address": 56820,
+      "bytes": 196,
+      "object": "progress_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 8,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 196
+    },
+    {
+      "name": "ArcadeTitleInit",
+      "address": 57910,
+      "bytes": 186,
+      "object": "frontend_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 6,
+      "static_priority_score": 186
+    },
+    {
+      "name": "ArcadeLifeScoreChanged",
+      "address": 55328,
+      "bytes": 120,
+      "object": "life_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 4,
+      "calls": 7,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 184
+    },
+    {
+      "name": "DrawForeground",
+      "address": 40792,
+      "bytes": 164,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 1,
+      "calls": 8,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 180
+    },
+    {
+      "name": "ArcadeEntranceInit",
+      "address": 59062,
+      "bytes": 180,
+      "object": "entrance_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 9,
+      "division_calls": 0,
+      "backward_branches": 9,
+      "static_priority_score": 180
+    },
+    {
+      "name": "NetStop",
+      "address": 44230,
+      "bytes": 128,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 3,
+      "calls": 4,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 176
+    },
+    {
+      "name": "ArcadeDrawPlayer",
+      "address": 47260,
+      "bytes": 174,
+      "object": "player_entry.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 174
+    },
+    {
+      "name": "ArcadeTutorialInit",
+      "address": 58546,
+      "bytes": 160,
+      "object": "tutorial_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 6,
+      "division_calls": 0,
+      "backward_branches": 6,
+      "static_priority_score": 160
+    },
+    {
+      "name": "ArcadeEepromSave",
+      "address": 39958,
+      "bytes": 90,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 4,
+      "calls": 9,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 154
+    },
+    {
+      "name": "ArcadeRocksInit",
+      "address": 51864,
+      "bytes": 88,
+      "object": "rock_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 4,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 152
+    },
+    {
+      "name": "NetStart",
+      "address": 44112,
+      "bytes": 118,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 2,
+      "calls": 5,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 150
+    },
+    {
+      "name": "HudDigits",
+      "address": 55088,
+      "bytes": 100,
+      "object": "life_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 3,
+      "calls": 6,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 148
+    },
+    {
+      "name": "ArcadeEnemyInflationSprite",
+      "address": 54682,
+      "bytes": 144,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 144
+    },
+    {
+      "name": "NamcoFillQueue",
+      "address": 36120,
+      "bytes": 126,
+      "object": "namco.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 1,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 142
+    },
+    {
+      "name": "CoopSwapPlayer",
+      "address": 43172,
+      "bytes": 140,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 140
+    },
+    {
+      "name": "ArcadeEepromLoad",
+      "address": 39884,
+      "bytes": 74,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 4,
+      "calls": 7,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 138
+    },
+    {
+      "name": "ArcadeSoundApply",
+      "address": 37464,
+      "bytes": 74,
+      "object": "sound_driver.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 4,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 138
+    },
+    {
+      "name": "CoopCopyToP2",
+      "address": 43176,
+      "bytes": 136,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 3,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 136
+    },
+    {
+      "name": "ArcadeFrame",
+      "address": 42560,
+      "bytes": 136,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 10,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 136
+    },
+    {
+      "name": "CoopUntetherSlot",
+      "address": 43396,
+      "bytes": 116,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 1,
+      "calls": 4,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 132
+    },
+    {
+      "name": "NamcoSetVoice",
+      "address": 46690,
+      "bytes": 132,
+      "object": "voice_fast.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 132
+    },
+    {
+      "name": "DrawEnemiesRotating",
+      "address": 60102,
+      "bytes": 72,
+      "object": "draw_enemies.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 3,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 120
+    },
+    {
+      "name": "ArcadeEnemyFireTick",
+      "address": 49838,
+      "bytes": 116,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 116
+    },
+    {
+      "name": "Logo",
+      "address": 58948,
+      "bytes": 114,
+      "object": "entrance_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 4,
+      "static_priority_score": 114
+    },
+    {
+      "name": "ArcadePlayerFireHit",
+      "address": 46894,
+      "bytes": 98,
+      "object": "contact_fast.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 1,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 114
+    },
+    {
+      "name": "ArcadePlayerHit",
+      "address": 55510,
+      "bytes": 112,
+      "object": "life_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 112
+    },
+    {
+      "name": "ArcadeHarpoonHit",
+      "address": 53708,
+      "bytes": 112,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 112
+    },
+    {
+      "name": "ArcadePlayerMoveTwo",
+      "address": 48432,
+      "bytes": 110,
+      "object": "game_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 110
+    },
+    {
+      "name": "NetExchangeLocal",
+      "address": 44882,
+      "bytes": 74,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 2,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 106
+    },
+    {
+      "name": "ArcadeStageCacheRead",
+      "address": 45180,
+      "bytes": 88,
+      "object": "stage_cache.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 1,
+      "calls": 3,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 104
+    },
+    {
+      "name": "RestoreSceneTiles",
+      "address": 46412,
+      "bytes": 104,
+      "object": "scene_overlay.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 104
+    },
+    {
+      "name": "NetTxPump",
+      "address": 44010,
+      "bytes": 102,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 102
+    },
+    {
+      "name": "Read",
+      "address": 49974,
+      "bytes": 100,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 100
+    },
+    {
+      "name": "SceneOverlay",
+      "address": 46312,
+      "bytes": 100,
+      "object": "scene_overlay.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 100
+    },
+    {
+      "name": "ArcadeCombatPlayer",
+      "address": 54164,
+      "bytes": 98,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 98
+    },
+    {
+      "name": "CopyEmptyTunnelToRam",
+      "address": 46138,
+      "bytes": 96,
+      "object": "actor_fragment.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 96
+    },
+    {
+      "name": "ArcadeReadTile",
+      "address": 46594,
+      "bytes": 96,
+      "object": "terrain_lookup.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 96
+    },
+    {
+      "name": "CoopNearestPlayer",
+      "address": 43752,
+      "bytes": 80,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 1,
+      "calls": 3,
+      "division_calls": 0,
+      "backward_branches": 4,
+      "static_priority_score": 96
+    },
+    {
+      "name": "ReadButtons",
+      "address": 35862,
+      "bytes": 92,
+      "object": "core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 92
+    },
+    {
+      "name": "ArcadeTitleDrawDiff",
+      "address": 39692,
+      "bytes": 92,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 4,
+      "division_calls": 0,
+      "backward_branches": 3,
+      "static_priority_score": 92
+    },
+    {
+      "name": "ArcadeBonusFrame",
+      "address": 56476,
+      "bytes": 92,
+      "object": "progress_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 92
+    },
+    {
+      "name": "ArcadeHarpoonCoordinate",
+      "address": 53372,
+      "bytes": 90,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 90
+    },
+    {
+      "name": "Pursue",
+      "address": 50284,
+      "bytes": 90,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 90
+    },
+    {
+      "name": "FormatEeprom",
+      "address": 35970,
+      "bytes": 58,
+      "object": "core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 2,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 3,
+      "static_priority_score": 90
+    },
+    {
+      "name": "ArcadeEnemyDifficulty",
+      "address": 49382,
+      "bytes": 90,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 90
+    },
+    {
+      "name": "CoopTryKnockout",
+      "address": 43616,
+      "bytes": 86,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 86
+    },
+    {
+      "name": "ArcadeDemoStep",
+      "address": 58320,
+      "bytes": 84,
+      "object": "frontend_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 84
+    },
+    {
+      "name": "CoopInitRound",
+      "address": 43312,
+      "bytes": 84,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 84
+    },
+    {
+      "name": "ArcadeBlink1P",
+      "address": 39388,
+      "bytes": 80,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 80
+    },
+    {
+      "name": "ArcadeEnemyFireLength",
+      "address": 60174,
+      "bytes": 80,
+      "object": "enemy_fire.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 80
+    },
+    {
+      "name": "Award",
+      "address": 53180,
+      "bytes": 78,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 78
+    },
+    {
+      "name": "ArcadeScreenCell",
+      "address": 46516,
+      "bytes": 78,
+      "object": "terrain_lookup.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 78
+    },
+    {
+      "name": "Move",
+      "address": 49762,
+      "bytes": 76,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 76
+    },
+    {
+      "name": "ArcadeContinueInit",
+      "address": 58174,
+      "bytes": 76,
+      "object": "frontend_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 4,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 76
+    },
+    {
+      "name": "ArcadeBlitTile",
+      "address": 45590,
+      "bytes": 76,
+      "object": "actor_aligned.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 76
+    },
+    {
+      "name": "Cap",
+      "address": 51952,
+      "bytes": 72,
+      "object": "rock_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 72
+    },
+    {
+      "name": "ArcadePlayerContact",
+      "address": 46822,
+      "bytes": 72,
+      "object": "contact_fast.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 72
+    },
+    {
+      "name": "ArcadeRockSet",
+      "address": 51792,
+      "bytes": 72,
+      "object": "rock_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 72
+    },
+    {
+      "name": "ArcadeDirtScore",
+      "address": 56568,
+      "bytes": 70,
+      "object": "progress_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 70
+    },
+    {
+      "name": "ArcadeAddScore",
+      "address": 53110,
+      "bytes": 70,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 70
+    },
+    {
+      "name": "ArcadeHudRound",
+      "address": 55204,
+      "bytes": 70,
+      "object": "life_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 3,
+      "static_priority_score": 70
+    },
+    {
+      "name": "CoopDecodePad",
+      "address": 43512,
+      "bytes": 70,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 70
+    },
+    {
+      "name": "ArcadeGameTicks",
+      "address": 49282,
+      "bytes": 70,
+      "object": "game_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 70
+    },
+    {
+      "name": "ArcadeRockX",
+      "address": 60314,
+      "bytes": 64,
+      "object": "rock_access.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 64
+    },
+    {
+      "name": "Initialize",
+      "address": 32858,
+      "bytes": 64,
+      "object": "core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 3,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 64
+    },
+    {
+      "name": "NamcoWriteFrequency",
+      "address": 36082,
+      "bytes": 38,
+      "object": "namco.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 1,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 54
+    },
+    {
+      "name": "ArcadeIntroStart",
+      "address": 55274,
+      "bytes": 54,
+      "object": "life_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 54
+    },
+    {
+      "name": "WaitVsync",
+      "address": 35034,
+      "bytes": 38,
+      "object": "video.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 1,
+      "calls": 3,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 54
+    },
+    {
+      "name": "ArcadeEnemiesFrame",
+      "address": 51756,
+      "bytes": 36,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 1,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 52
+    },
+    {
+      "name": "CopySoilToRam",
+      "address": 46262,
+      "bytes": 50,
+      "object": "actor_fragment.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 3,
+      "static_priority_score": 50
+    },
+    {
+      "name": "CoopCrushTick",
+      "address": 43702,
+      "bytes": 50,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 50
+    },
+    {
+      "name": "ArcadeTurnAllowed",
+      "address": 48384,
+      "bytes": 48,
+      "object": "game_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 48
+    },
+    {
+      "name": "ArcadeContinueTick",
+      "address": 58250,
+      "bytes": 48,
+      "object": "frontend_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 48
+    },
+    {
+      "name": "PrepareTutorial",
+      "address": 40960,
+      "bytes": 46,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 46
+    },
+    {
+      "name": "ArcadeRockSprite",
+      "address": 60440,
+      "bytes": 46,
+      "object": "rock_access.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 46
+    },
+    {
+      "name": "ArcadeStageCacheWrite",
+      "address": 45268,
+      "bytes": 30,
+      "object": "stage_cache.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 1,
+      "calls": 4,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 46
+    },
+    {
+      "name": "ArcadeCombatInit",
+      "address": 53298,
+      "bytes": 46,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 46
+    },
+    {
+      "name": "SetPalette",
+      "address": 34990,
+      "bytes": 44,
+      "object": "video.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 44
+    },
+    {
+      "name": "ArcadeFruitValue",
+      "address": 57516,
+      "bytes": 42,
+      "object": "fruit_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 42
+    },
+    {
+      "name": "Music",
+      "address": 36982,
+      "bytes": 40,
+      "object": "sound_driver.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 40
+    },
+    {
+      "name": "ArcadeRocksFrame",
+      "address": 53026,
+      "bytes": 40,
+      "object": "rock_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 4,
+      "static_priority_score": 40
+    },
+    {
+      "name": "ArcadeLifeLivesChanged",
+      "address": 55448,
+      "bytes": 40,
+      "object": "life_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 40
+    },
+    {
+      "name": "ArcadePublishCamera",
+      "address": 42696,
+      "bytes": 40,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 40
+    },
+    {
+      "name": "ArcadeLifeSound",
+      "address": 40702,
+      "bytes": 24,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 1,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 40
+    },
+    {
+      "name": "Ghost",
+      "address": 49724,
+      "bytes": 38,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 38
+    },
+    {
+      "name": "ArcadeRoundWait",
+      "address": 57268,
+      "bytes": 38,
+      "object": "progress_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 38
+    },
+    {
+      "name": "ArcadeDemoFinished",
+      "address": 58438,
+      "bytes": 38,
+      "object": "frontend_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 38
+    },
+    {
+      "name": "ArcadeRockHit",
+      "address": 60378,
+      "bytes": 36,
+      "object": "rock_access.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 36
+    },
+    {
+      "name": "ArcadeSpawn",
+      "address": 47912,
+      "bytes": 36,
+      "object": "game_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 36
+    },
+    {
+      "name": "ArcadeSoundInit",
+      "address": 36284,
+      "bytes": 36,
+      "object": "sound_driver.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 36
+    },
+    {
+      "name": "FillGameAudio",
+      "address": 40726,
+      "bytes": 34,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 34
+    },
+    {
+      "name": "VerticalPassage",
+      "address": 49660,
+      "bytes": 34,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 34
+    },
+    {
+      "name": "ArcadeDemoCommand",
+      "address": 58404,
+      "bytes": 34,
+      "object": "frontend_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 34
+    },
+    {
+      "name": "CoopLatchPump",
+      "address": 43582,
+      "bytes": 34,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 34
+    },
+    {
+      "name": "TileSprite",
+      "address": 40760,
+      "bytes": 32,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 32
+    },
+    {
+      "name": "Open",
+      "address": 49628,
+      "bytes": 32,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 32
+    },
+    {
+      "name": "ContinueText",
+      "address": 58116,
+      "bytes": 32,
+      "object": "frontend_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 32
+    },
+    {
+      "name": "HudTile",
+      "address": 55036,
+      "bytes": 32,
+      "object": "life_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 32
+    },
+    {
+      "name": "ArcadeFruitInit",
+      "address": 57558,
+      "bytes": 32,
+      "object": "fruit_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 32
+    },
+    {
+      "name": "ArcadeRockFlags",
+      "address": 60282,
+      "bytes": 32,
+      "object": "rock_access.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 32
+    },
+    {
+      "name": "ArcadeProgressRespawn",
+      "address": 56438,
+      "bytes": 32,
+      "object": "progress_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 32
+    },
+    {
+      "name": "Random",
+      "address": 49352,
+      "bytes": 30,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 30
+    },
+    {
+      "name": "HorizontalPassage",
+      "address": 49694,
+      "bytes": 30,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 30
+    },
+    {
+      "name": "CopyGameTileToRam",
+      "address": 46234,
+      "bytes": 28,
+      "object": "actor_fragment.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 28
+    },
+    {
+      "name": "isEepromFormatted",
+      "address": 36028,
+      "bytes": 28,
+      "object": "core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 2,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 28
+    },
+    {
+      "name": "ArcadeRockY",
+      "address": 60254,
+      "bytes": 28,
+      "object": "rock_access.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 28
+    },
+    {
+      "name": "ContinueClock",
+      "address": 58148,
+      "bytes": 26,
+      "object": "frontend_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 26
+    },
+    {
+      "name": "ArcadeRockTimer",
+      "address": 60414,
+      "bytes": 26,
+      "object": "rock_access.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 26
+    },
+    {
+      "name": "RestoreBackground",
+      "address": 36056,
+      "bytes": 26,
+      "object": "restore.o",
+      "origin": "existing assembly",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 26
+    },
+    {
+      "name": "InitializeVideoMode",
+      "address": 34964,
+      "bytes": 24,
+      "object": "video.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 24
+    },
+    {
+      "name": "wdt_init",
+      "address": 32834,
+      "bytes": 24,
+      "object": "core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 24
+    },
+    {
+      "name": "ArcadeGameOverTextVisible",
+      "address": 55622,
+      "bytes": 24,
+      "object": "life_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 24
+    },
+    {
+      "name": "ArcadeScore",
+      "address": 53088,
+      "bytes": 22,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 22
+    },
+    {
+      "name": "ArcadeDemoInit",
+      "address": 58298,
+      "bytes": 22,
+      "object": "frontend_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 22
+    },
+    {
+      "name": "ArcadeDifficultyStep",
+      "address": 53066,
+      "bytes": 22,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 22
+    },
+    {
+      "name": "ProcessSprites",
+      "address": 34942,
+      "bytes": 22,
+      "object": "video.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 22
+    },
+    {
+      "name": "ArcadeRockAward",
+      "address": 53258,
+      "bytes": 22,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 22
+    },
+    {
+      "name": "ArcadeLifeInit",
+      "address": 55488,
+      "bytes": 22,
+      "object": "life_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 22
+    },
+    {
+      "name": "GhostPassage",
+      "address": 49954,
+      "bytes": 20,
+      "object": "enemy_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 20
+    },
+    {
+      "name": "ArcadeSoundPending",
+      "address": 36264,
+      "bytes": 20,
+      "object": "sound_driver.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 20
+    },
+    {
+      "name": "ArcadeTitleTick",
+      "address": 58096,
+      "bytes": 20,
+      "object": "frontend_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 20
+    },
+    {
+      "name": "ArcadeFruitScore",
+      "address": 57590,
+      "bytes": 20,
+      "object": "fruit_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 20
+    },
+    {
+      "name": "ArcadeHudInit",
+      "address": 55068,
+      "bytes": 20,
+      "object": "life_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 20
+    },
+    {
+      "name": "ArcadeDrawActors",
+      "address": 41006,
+      "bytes": 18,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 2,
+      "static_priority_score": 18
+    },
+    {
+      "name": "ArcadePopupClear",
+      "address": 53280,
+      "bytes": 18,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 18
+    },
+    {
+      "name": "ArcadeSoundRequest",
+      "address": 36246,
+      "bytes": 18,
+      "object": "sound_driver.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 18
+    },
+    {
+      "name": "ArcadeRoundIndex",
+      "address": 47894,
+      "bytes": 18,
+      "object": "game_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 18
+    },
+    {
+      "name": "ArcadeFruitIndex",
+      "address": 57498,
+      "bytes": 18,
+      "object": "fruit_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 18
+    },
+    {
+      "name": "ArcadeHarpoonReset",
+      "address": 53356,
+      "bytes": 16,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 16
+    },
+    {
+      "name": "ReadControllers",
+      "address": 35954,
+      "bytes": 16,
+      "object": "core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 16
+    },
+    {
+      "name": "ArcadeHighScore",
+      "address": 55188,
+      "bytes": 16,
+      "object": "life_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 16
+    },
+    {
+      "name": "ArcadeSoundClearRequests",
+      "address": 36320,
+      "bytes": 14,
+      "object": "sound_driver.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 14
+    },
+    {
+      "name": "ArcadeHarpoonClearCable",
+      "address": 53344,
+      "bytes": 12,
+      "object": "combat_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 12
+    },
+    {
+      "name": "ArcadeProgressInit",
+      "address": 56470,
+      "bytes": 6,
+      "object": "progress_core.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 6
+    },
+    {
+      "name": "SetSpriteVisibility",
+      "address": 34936,
+      "bytes": 6,
+      "object": "video.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 0,
+      "static_priority_score": 6
+    },
+    {
+      "name": "DrawScene",
+      "address": 40956,
+      "bytes": 4,
+      "object": "prototype.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 1,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 4
+    },
+    {
+      "name": "VideoModeVsync",
+      "address": 34988,
+      "bytes": 2,
+      "object": "video.o",
+      "origin": "hand replacement",
+      "saved_register_pushes": 0,
+      "calls": 0,
+      "division_calls": 0,
+      "backward_branches": 1,
+      "static_priority_score": 2
+    }
+  ],
+  "scope": "Static inventory of functions with ELF function annotations; untyped kernel/toolchain labels are outside these counts. Priority score is triage, not measured execution time. Compiler-emitted assembly remains labelled; no C translation unit is compiled by this target."
+}
