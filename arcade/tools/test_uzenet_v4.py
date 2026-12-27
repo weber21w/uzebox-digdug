@@ -125,14 +125,14 @@ def main():
         assert read_io(s, IO_UCSR0C) == 6, 'Expected 8N1 (UCSR0C=6)'
         assert (read_io(s, IO_DDRA) & 0x40) and (read_io(s, IO_PORTA) & 0x40), 'PA6 ESP enable not high'
 
-        # Verify exact UM_START setup payload in arcade_enemies[2..23]
+        # Verify exact UM_START setup payload in arcade_enemies[2..23] (Build 2: compat=0x02, delay=0x88)
         setup = s.memory('arcade_enemies', 25)
         diff = s.memory('arcade_difficulty_dip')[0] & 3
         expected_cfg = [1, ord('D'), ord('I'), ord('G'), ord('D'), ord('U'), ord('G'), ord('8'), ord('2'),
-                        0x44, 0x44, 0x01, diff, 0, 0, 0, 0, 1, 2, 0xC1, 0x84, 0]
+                        0x44, 0x44, 0x02, diff, 0, 0, 0, 0, 1, 2, 0xC1, 0x88, 0]
         assert setup[2:24] == expected_cfg, (setup[2:24], expected_cfg)
 
-        # Verify PA7 transitions NP_HIGH(1) -> NP_PULSE(2) -> NP_LOW_ACK(3) & cursor blinks
+        # Verify PA7 transitions NP_HIGH(1) -> NP_PULSE(2) -> NP_LOW_ACK(3), CONNECT text & cursor blinks
         seen_phases = set()
         seen_cursor = set()
         for _ in range(18):
@@ -143,6 +143,7 @@ def main():
                 assert (read_io(s, IO_DDRA) & 0x80) and not (read_io(s, IO_PORTA) & 0x80), 'PA7 must drive open-drain low in NP_PULSE'
         assert {1, 2, 3}.issubset(seen_phases), f'missing PA7 phases: {seen_phases}'
         assert {128, 246}.issubset(seen_cursor), f'cursor did not blink: {seen_cursor}'
+        assert s.memory('vram', 577)[570:577] == [221, 220, 226, 226, 225, 221, 227], f'CONNECT not drawn on row 20: {s.memory("vram", 577)[570:577]}'
         assert not (read_io(s, IO_DDRA) & 0x80), 'PA7 must be released in NP_LOW_ACK'
 
         # Cancel with B -> NP_STOP -> NetStop -> NP_OFF cleanly on Title
@@ -150,21 +151,22 @@ def main():
         s.frames(10)
         assert s.memory('net_phase')[0] == 0, f'B cancel did not stop: {s.memory("net_phase")[0]}'
         assert s.memory('arcade_intro')[0] & 128, 'Should remain on Title after cancel'
+        assert s.memory('vram', 577)[570:577] == [128] * 7, 'Row 20 CONNECT not cleared after B cancel'
 
-        # Start again and let 2s (120 frames) timeout trigger NP_FAILED + ERR text
+        # Start again and let 2s (120 frames) timeout trigger NP_FAILED + NET ERR text
         s.command('SET_INPUT 0 8 2')
         s.frames(130)
         assert s.memory('net_phase')[0] == 10, f'expected NP_FAILED(10), got {s.memory("net_phase")[0]}'
-        vram = s.memory('vram', 526)
-        assert vram[522:525] == [225, 229, 229], f'ERR not drawn: {vram[522:525]}'
-        # Press DOWN -> clears ERR, triggers clean NetStop PD3 reset -> net_phase=0
+        vram = s.memory('vram', 577)
+        assert vram[570:577] == [226, 225, 227, 128, 225, 229, 229], f'NET ERR not drawn: {vram[570:577]}'
+        # Press DOWN -> clears NET ERR, triggers clean NetStop PD3 reset -> net_phase=0
         s.command('SET_INPUT 0 32 2')
         s.frames(8)
         assert s.memory('net_phase')[0] == 0
-        assert s.memory('vram', 526)[522:525] == [128, 128, 128], 'ERR not cleared'
+        assert s.memory('vram', 577)[570:577] == [128] * 7, 'NET ERR not cleared'
         assert s.memory('arcade_overruns') == [0] and s.memory('namco_underruns') == [0]
         report['test1_ui_pa7_timeout'] = 'PASS'
-        print('PASS Test 1: Title UZENET menu, UART/PA6/PA7 handshake, blink, B cancel, ERR timeout', flush=True)
+        print('PASS Test 1: Title UZENET menu, UART/PA6/PA7 handshake, CONNECT blink, B cancel, NET ERR timeout', flush=True)
 
     # ------------------------------------------------------------------
     # TEST 2: Real CUzeboxEx CU_ESP_AT_FW_UZENET custom-firmware v4 handshake
@@ -236,9 +238,9 @@ def main():
                 assert s.memory('net_tx_len')[0] == 0
                 assert ser_after['avr_tx'] >= 27, f'UM_START not seen on real UART TX: {ser_after}'
                 assert ser_after['avr_rx'] >= 19, f'Expected 0x80 ENTERED + 0xb1 reply on real UART RX: {ser_after}'
-                # Verify real 0xb1 error reply (unprovisioned offline ESP) transitioned cleanly to NP_FAILED + ERR!
+                # Verify real 0xb1 error reply (unprovisioned offline ESP) transitioned cleanly to NP_FAILED + NET ERR!
                 assert s.memory('net_phase')[0] == 10, f'Expected NP_FAILED(10) on offline Room error, got {s.memory("net_phase")[0]}'
-                assert s.memory('vram', 526)[522:525] == [225, 229, 229], 'ERR not displayed on Room error'
+                assert s.memory('vram', 577)[570:577] == [226, 225, 227, 128, 225, 229, 229], 'NET ERR not displayed on Room error'
                 check_scanlines(s, 'real_esp_handshake')
                 # Dismiss ERR with B -> NetStop PD3 resets ESP -> second connect cleanly re-enters PA7 + ENTERED + NP_START!
                 s.command('SET_INPUT 0 1 2')
@@ -301,7 +303,7 @@ def main():
         start_req = s.memory('arcade_enemies', 25)
         assert start_req[0] == 0x30 and start_req[1] == 1 and start_req[2] == 1, f'Bad UM_START hdr: {start_req[:4]}'
         assert bytes(start_req[3:11]) == b'DIGDUG82', f'Bad game ID: {bytes(start_req[3:11])}'
-        assert start_req[21] == 0xC1 and start_req[22] == 0x84 and start_req[23] == 0
+        assert start_req[21] == 0xC1 and start_req[22] == 0x88 and start_req[23] == 0
         assert crc8_atm(start_req) == 0, 'UM_START CRC-8 invalid!'
 
         # Let WaitVsync NetTxPump + namco_mixer drain all ~27 HDLC bytes over real UART TX
@@ -345,54 +347,88 @@ def main():
         assert s.memory('arcade_game_state', 2) == p1_hold, 'P1 moved during lockstep hold!'
         assert s.memory('arcade_p2_state', 2) == p2_hold, 'P2 moved during lockstep hold!'
 
-        # Verify outgoing UM_EXCHANGE packet (including local BTN_A -> bit 0 pump packing!)
+        # Verify FULL 60 FPS single-frame UzeNet throughput via WaitVsync NetTxPump continuous RX drain!
+        # Each 8-byte HDLC 0xb1 reply (even >6 bytes!) is drained mid-frame inside WaitVsync -> 1 gameplay step per 1 video frame!
         s.command('SET_INPUT 0 320 200')  # P1 holds LEFT (0x40) + BTN_A (0x100) -> packed 0x41!
-        for step in range(40):
+        wf_start = int.from_bytes(bytes(s.memory('arcade_world_frame', 2)), 'little')
+        steps_60 = 60
+        for step in range(steps_60):
             req = s.memory('net_req', 5)
             assert req[0] == 0x30 and req[2] == 3 and crc8_atm(req) == 0, f'Bad UM_EXCHANGE at step {step}: {req}'
             if step >= 2:
                 assert req[3] == 0x41, f'Expected packed local pad 0x41 (LEFT|A->bit0), got {req[3]:#x}'
             tag = req[1]
-            # Seat 0 (P1): LEFT (0x40), Seat 1 (P2): RIGHT (0x80)
+            # Seat 0 (P1): LEFT (0x40), Seat 1 (P2): RIGHT (0x80) — full 8-byte frame in 1 single video frame!
             run_reply = [0xB1, tag, 0x80, 0x40, 0x80]
-            feed_rx_stream(s, hdlc_encode(run_reply), chunk=6)
-            # Wait 1 frame for lockstep tick + next UM_EXCHANGE submission
-            s.frames(1)
+            push_rx_bytes(s, hdlc_encode(run_reply))
+            s.frames(1)  # EXACTLY ONE video frame per lockstep step!
+        wf_end = int.from_bytes(bytes(s.memory('arcade_world_frame', 2)), 'little')
+        frames_elapsed = (wf_end - wf_start) & 0xFFFF
+        assert frames_elapsed == steps_60, f'Expected 60 FPS (60 steps in 60 frames), took {frames_elapsed} frames!'
 
         s.run_to('ArcadeFrame')
-        assert s.memory('arcade_coop')[0] == 0x81, f'Expected coop=0x81 after 40 lockstep steps, got {s.memory("arcade_coop")[0]:#x}'
+        assert s.memory('arcade_coop')[0] == 0x81, f'Expected coop=0x81 after 60 lockstep steps, got {s.memory("arcade_coop")[0]:#x}'
         p1_after = s.memory('arcade_game_state', 2)
         p2_after = s.memory('arcade_p2_state', 2)
         assert p1_after[0] < p1_hold[0], f'P1 did not move left under lockstep: {p1_hold} -> {p1_after}'
         assert p2_after[0] > p2_hold[0], f'P2 did not move right under lockstep: {p2_hold} -> {p2_after}'
 
-        # Test PA7 automatic flow pause when RX ring has >= 6 bytes (free <= 9)
-        s.write('net_rx_head', [6])
+        # Test in-game BACK/QUIT menu in UzeNet: lockstep keeps running with neutral 0x00 pad while menu open!
+        s.command('SET_INPUT 0 8 2')  # START opens menu (cursor on BACK)
+        s.frames(2)
+        assert s.memory('arcade_menu')[0] == 1 and s.memory('arcade_game_state', 20)[19] == 0, 'UzeNet menu must open without pausing lockstep'
+        s.command('SET_INPUT 0 64 20')  # hold LEFT (0x40) while menu is open -> MUST send 0x00 neutral pad!
+        for _ in range(3):
+            req = s.memory('net_req', 5)
+            push_rx_bytes(s, hdlc_encode([0xB1, req[1], 0x80, 0x00, 0x00]))
+            s.frames(1)
+        req_menu = s.memory('net_req', 5)
+        assert req_menu[0] == 0x30 and req_menu[2] == 3 and req_menu[3] == 0x00, f'Expected neutral 0x00 pad while menu open, got {req_menu}'
+        assert s.memory('arcade_menu')[0] == 1, 'Menu should still be open while holding LEFT'
+        # Press B -> closes menu
+        s.command('SET_INPUT 0 1 2')
+        s.frames(2)
+        assert s.memory('arcade_menu')[0] == 0, 'B did not close UzeNet menu'
+
+        # Test lock-free PA7 resume hysteresis: when paused (DDRA.7=0), stays 0 at used=5 (free=10), resumes at used=4 (free=11)!
+        s.command(f'WRITE_MEM IO {IO_DDRA} {read_io(s, IO_DDRA) & 0x7F}')
+        s.write('net_rx_head', [5])
         s.write('net_rx_tail', [0])
-        s.run_to('NetPoll')
-        # Step through .L_un_flow indirectly: just verify ring pause threshold via direct state
-        # Pause ring while in NP_ROOM (so NetPoll doesn't drain it) -> DDRA.7 must become 0!
-        s.write('net_phase', [7])  # NP_ROOM: NetPoll skips drain, calls .L_un_flow!
-        s.step_out()
-        assert not (read_io(s, IO_DDRA) & 0x80), 'PA7 flow MUST pause when used==6 (free==9)!'
-        # Drain to used==4 (free==11) -> DDRA.7 must resume to 1!
-        s.write('net_rx_tail', [2])
+        s.write('net_phase', [7])  # NP_ROOM: NetPoll skips drain, calls .L_un_flow
         s.run_to('NetPoll')
         s.step_out()
-        assert (read_io(s, IO_DDRA) & 0x80), 'PA7 flow MUST resume when used==4 (free==11)!'
+        assert not (read_io(s, IO_DDRA) & 0x80), 'PA7 must stay paused when used==5 (free==10)!'
+        s.write('net_rx_tail', [1])  # used==4 (free==11)
+        s.run_to('NetPoll')
+        s.step_out()
+        assert (read_io(s, IO_DDRA) & 0x80), 'PA7 must resume when used==4 (free==11)!'
         s.write('net_rx_head', [0])
         s.write('net_rx_tail', [0])
         s.write('net_phase', [9])  # back to NP_EXCH
 
-        # Test Start+Select in-game abort -> NetStop sends UM_CANCEL [0x05, 0x1b] -> returns to Title!
-        s.command('SET_INPUT 0 12 4')  # BTN_START | BTN_SELECT
+        # Test graceful in-game menu QUIT -> finishes in-flight UM_EXCHANGE, sends UE_END (op=23),
+        # then NetStop sends UM_CANCEL [0x05, 0x1b] -> 0x85 0x01 -> NF_REUSE + Title!
+        s.command('SET_INPUT 0 8 2')   # START opens menu
         s.frames(3)
-        # Feed 0x85 0x01 CANCEL ACK so NetStop sets NF_REUSE!
-        feed_rx_stream(s, hdlc_encode([0x85, 0x01]), chunk=5)
-        s.frames(20)
-        assert s.memory('net_phase')[0] == 0, f'Expected NP_OFF after Start+Select abort: {s.memory("net_phase")[0]}'
-        assert s.memory('arcade_intro')[0] & 128, 'Did not return to Title after Start+Select abort'
-        assert s.memory('net_flags')[0] & 0x20, 'NF_REUSE not preserved after 0x85 0x01'
+        s.command('SET_INPUT 0 32 2')  # DOWN -> QUIT
+        s.frames(3)
+        s.command('SET_INPUT 0 8 2')   # START confirms QUIT -> arcade_menu = 0x10!
+        s.frames(2)
+        assert s.memory('arcade_menu')[0] == 0x10, f'Expected local QUIT state 0x10, got {s.memory("arcade_menu")[0]:#x}'
+        # Complete the in-flight UM_EXCHANGE (len=5) -> next outgoing request MUST be UE_END (op=23)!
+        inflight_tag = s.memory('net_req', 5)[1]
+        push_rx_bytes(s, hdlc_encode([0xB1, inflight_tag, 0x80, 0x00, 0x00]))
+        s.frames(2)
+        end_req = s.memory('net_req', 4)
+        assert end_req[0] == 0x30 and end_req[2] == 23 and crc8_atm(end_req) == 0, f'Expected graceful UE_END (op=23), got {end_req}'
+        # Reply to UE_END (len=3, 0x80 OK) -> NP_STOP -> NetStop sends UM_CANCEL -> reply 0x85 0x01!
+        push_rx_bytes(s, hdlc_encode([0xB1, end_req[1], 0x80]))
+        s.frames(3)
+        push_rx_bytes(s, hdlc_encode([0x85, 0x01]))
+        s.frames(16)
+        assert s.memory('net_phase')[0] == 0, f'Expected NP_OFF after graceful QUIT: {s.memory("net_phase")[0]}'
+        assert s.memory('arcade_intro')[0] & 128, 'Did not return to Title after graceful QUIT'
+        assert s.memory('net_flags')[0] & 0x20, 'NF_REUSE not preserved after UE_END + 0x85 0x01'
 
         # Check HSYNC & health & stack!
         checked_rows = check_scanlines(s, 'full_uzenet_lockstep')
@@ -400,18 +436,20 @@ def main():
         assert s.memory('namco_underruns') == [0], f'underruns: {s.memory("namco_underruns")}'
         stk = s.stack_usage()
         report['test3_lockstep'] = {
+            'fps_steps_in_frames': [steps_60, frames_elapsed],
             'p1_move': [p1_hold, p1_after],
             'p2_move': [p2_hold, p2_after],
+            'graceful_ue_end_and_reuse': 'PASS',
             'scanline_rows_verified_1820': checked_rows,
             'overruns': 0,
             'underruns': 0,
             'stack': stk,
         }
-        print('PASS Test 3: Full UART-v4 lockstep 2P + escaping + PA7 pause/resume + Start+Select UM_CANCEL/NF_REUSE + 0/271 bad HSYNC!', flush=True)
+        print('PASS Test 3: 60 FPS single-frame UART-v4 lockstep + menu neutral pad + graceful UE_END + UM_CANCEL/NF_REUSE + 0/271 bad HSYNC!', flush=True)
         print('  Report:', json.dumps(report['test3_lockstep']), flush=True)
 
     # ------------------------------------------------------------------
-    # TEST 4: IsRunningInEmulator() >= 2 refusal (simulate return value 2)
+    # TEST 4: IsRunningInEmulator() >= 2 refusal (EMU NET banner)
     # ------------------------------------------------------------------
     with launch(EMU, ROM, ELF) as s:
         s.boot_to_title()
@@ -427,9 +465,68 @@ def main():
         s.frames(4)
         assert s.memory('net_phase')[0] == 10, f'Expected NP_FAILED(10) when IsRunningInEmulator()==2, got {s.memory("net_phase")[0]}'
         assert read_io(s, IO_UCSR0B) == 0, 'UART must stay off when emulator netplay refuses UzeNet'
-        assert s.memory('vram', 526)[522:525] == [225, 229, 229], 'ERR not shown on emulator netplay block'
+        assert s.memory('vram', 577)[570:577] == [225, 228, 130, 128, 226, 225, 227], f'EMU NET not shown: {s.memory("vram", 577)[570:577]}'
         report['test4_emu_netplay_guard'] = 'PASS'
-        print('PASS Test 4: IsRunningInEmulator() == 1 allowed, >= 2 cleanly refused with ERR & UART off', flush=True)
+        print('PASS Test 4: IsRunningInEmulator() == 1 allowed, >= 2 cleanly refused with EMU NET & UART off', flush=True)
+
+    # ------------------------------------------------------------------
+    # TEST 5: Remote peer QUIT (UE_ENDED=9) & peer LOST (UE_SESSION_TIMEOUT=11) notices!
+    # ------------------------------------------------------------------
+    def tile_to_str(arr):
+        out = []
+        for t in arr:
+            if t == 255: out.append(' ')
+            elif 224 <= t <= 249: out.append(chr(ord('A') + t - 224))
+            elif 208 <= t <= 217: out.append(chr(ord('0') + t - 208))
+            else: out.append('?')
+        return ''.join(out)
+
+    for local_seat, err_code, expected_top in (
+        (1, 9,  ' PLAYER 2 QUIT '),
+        (2, 9,  ' PLAYER 1 QUIT '),
+        (1, 11, ' PLAYER 2 LOST '),
+    ):
+        with launch(EMU, ROM, ELF) as s:
+            s.command('SERIAL_SET ROUTE 0')
+            s.boot_to_title()
+            select_uzenet_on_title(s)
+            s.command('SET_INPUT 0 8 2')
+            s.frames(12)
+            s.write('net_phase', [5])
+            s.command(f'WRITE_MEM IO {IO_UCSR0B} 24')
+            s.frames(1)
+            feed_rx_stream(s, hdlc_encode([0x80, ord('U'), ord('N'), 4, 2, 0xE5, 0, 0, 7, 6, 40]), chunk=6)
+            start_tag = s.memory('arcade_enemies', 2)[1]
+            feed_rx_stream(s, hdlc_encode([0xB1, start_tag, 0x80, local_seat, 3, 1, 1, 2, 3, 4]), chunk=6)
+            for _ in range(30):
+                s.frames(1)
+                if (s.memory('arcade_coop')[0] & 0x81) == 0x81 and s.memory('arcade_load_state')[0] == 0:
+                    break
+            s.run_to('ArcadeFrame')
+            s.write('arcade_intro', [0])
+            s.write('arcade_life', [0, 0, 2, 0])
+            g = s.memory('arcade_game_state', 54); g[5] &= 0xDF; s.write('arcade_game_state', g)
+            s.step_out()
+            s.frames(4)
+            # Remote peer sends UE_ERROR (0x10) with err_code (9=UE_ENDED or 11=UE_SESSION_TIMEOUT)
+            tag = s.memory('net_req', 5)[1]
+            push_rx_bytes(s, hdlc_encode([0xB1, tag, 0x10, err_code]))
+            s.frames(2)
+            s.run_to('ProcessSprites')
+            s.step_out()
+            cam = s.memory('arcade_camera_y')[0]
+            c_row = (cam >> 3) + 10
+            vbase = s.symbols['vram'] - 0x800000
+            top = tile_to_str(s.read_sram(vbase + c_row * 28 + 6, 15))
+            bot = tile_to_str(s.read_sram(vbase + (c_row + 1) * 28 + 6, 15))
+            assert top == expected_top, f'Peer notice top mismatch (seat={local_seat}, err={err_code}): {top!r} vs {expected_top!r}'
+            assert bot == '  PRESS START  ', f'Peer notice bot mismatch: {bot!r}'
+            # Press START -> dismisses frozen notice cleanly back to Title!
+            s.command('SET_INPUT 0 8 2')
+            s.frames(16)
+            assert s.memory('arcade_intro')[0] & 128, 'Did not return to Title after dismissing peer notice'
+            assert s.memory('arcade_menu')[0] == 0 and s.memory('net_phase')[0] == 0
+    print('PASS Test 5: Peer notices verified ("PLAYER 2 QUIT", "PLAYER 1 QUIT", "PLAYER 2 LOST" + "PRESS START" -> Title)!', flush=True)
 
     print('\nALL UZENET UART-v4 TESTS PASSED!')
 

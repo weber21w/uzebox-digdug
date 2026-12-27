@@ -2,9 +2,9 @@
  *   ArcadeLifeSound, FillGameAudio, TileSprite, DrawForeground, DrawScene,
  *   PrepareTutorial, ArcadeDrawActors, ArcadeInputFrame, ArcadeFrame,
  *   ArcadePublishCamera, main.
- * Preserves all runtime features: title difficulty selector (ArcadeTitleDrawDiff),
- * EEPROM load/save, level-skip cheat (X/R=+1, Y=+4, L=-1), gameplay idle sound ID 18,
- * 1P blink (ArcadeBlink1P), and ArcadeApplyRoundVisuals / ArcadeEntryTerrain. */
+ * Features: title difficulty selector (ArcadeTitleDrawDiff), EEPROM load/save,
+ * gameplay idle sound ID 18, 1P/2P blink (ArcadeBlink1P), in-game BACK/QUIT
+ * menu + UzeNet peer-quit notices, and ArcadeApplyRoundVisuals / ArcadeEntryTerrain. */
 
 	.section .text.ArcadeLifeSound,"ax",@progbits
 .global ArcadeLifeSound
@@ -133,9 +133,12 @@ DrawForeground:
 	mov r24,r28
 	pop r28
 .L_df_tail:
-	rjmp DrawRocksAndEnemies
+	lds r25,arcade_menu
+	andi r25,0x0c                /* frozen peer-quit/lost screen: keep players visible, reserve notice slots */
+	brne .L_df_ret
+	rcall DrawRocksAndEnemies
 .L_df_ret:
-	ret
+	rjmp DrawMenuOverlay
 	.size DrawForeground,.-DrawForeground
 
 	.section .text.DrawScene,"ax",@progbits
@@ -192,6 +195,12 @@ ArcadeDrawActors:
 	.balign 2
 .L_snd_ids:
 	.byte 10,12,13,15,16,11
+.L_tstat_conn:
+	.byte 221,220,226,226,225,221,227 /* CONNECT */
+.L_tstat_err:
+	.byte 226,225,227,128,225,229,229 /* NET ERR */
+.L_tstat_emu:
+	.byte 225,228,130,128,226,225,227 /* EMU NET */
 
 	.section .text.ArcadeInputFrame,"ax",@progbits
 	.type ArcadeInputFrame,@function
@@ -273,7 +282,10 @@ ArcadeInputFrame:
 	brne .L_aif_title_hold
 	rjmp .L_aif_req1
 .L_aif_title_conn:
-	/* Blink yellow arrow on UZENET row while connecting; B/Select cancels. */
+	/* Show CONNECT on row 20 & blink yellow arrow on UZENET row; B/Select cancels. */
+	ldi r30,lo8(.L_tstat_conn)
+	ldi r31,hi8(.L_tstat_conn)
+	rcall .L_aif_title_msg
 	ldi r24,128
 	lds r25,arcade_world_frame
 	sbrc r25,3
@@ -281,31 +293,31 @@ ArcadeInputFrame:
 	sts vram+513,r24
 	andi r18,5                   /* BTN_B or BTN_SELECT */
 	breq .L_aif_title_hold
+.L_aif_title_stop:
 	ldi r24,11                   /* NP_STOP */
 	sts net_phase,r24
-	ldi r24,246
-	sts vram+513,r24
+	rcall ArcadeTitleDrawDiff
 .L_aif_title_hold:
 	ldi r25,255
 	sts arcade_demo+1,r25
 	rjmp .L_aif_done
 .L_aif_title_err:
-	ldi r30,lo8(vram+513)
-	ldi r31,hi8(vram+513)
 	ldi r24,246
-	st Z,r24
-	ldi r24,225                  /* 'E' */
-	std Z+9,r24
-	ldi r24,229                  /* 'R' */
-	std Z+10,r24
-	std Z+11,r24
+	sts vram+513,r24
+	ldi r30,lo8(.L_tstat_err)
+	ldi r31,hi8(.L_tstat_err)
+	lds r24,arcade_menu
+	sbrs r24,5                   /* emulator netplay block -> EMU NET */
+	rjmp 1f
+	ldi r30,lo8(.L_tstat_emu)
+	ldi r31,hi8(.L_tstat_emu)
+1:
+	rcall .L_aif_title_msg
 	mov r24,r18
 	andi r24,0xfd                /* any D-pad / Start / Select / B clears error & resets ESP */
-	breq .L_aif_title_idle
-	ldi r24,11                   /* NP_STOP -> main() runs NetStop (clean PD3 reset) */
-	sts net_phase,r24
-	rcall ArcadeTitleDrawDiff
-	rjmp .L_aif_title_hold
+	breq .L_aif_title_hold
+	sts arcade_menu,r1
+	rjmp .L_aif_title_stop
 .L_aif_title_idle:
 	clr r20                      /* redraw flag */
 	or r18,r12                   /* accept P1 or P2 buttons on Title */
@@ -358,15 +370,14 @@ ArcadeInputFrame:
 	ldi r31,hi8(gs(ArcadeTitleTick))
 	rcall .L_aif_run_ticks
 	rjmp .L_aif_done
-	/* 3. Entrance sequence (arcade_intro bit 4) */
+	/* 3. Entrance sequence (arcade_intro bit 4) — any button returns to Title menu! */
 .L_aif_entrance:
 	sbrs r20,4
 	rjmp .L_aif_tutorial
 	lds r29,arcade_game_state+8
-	or r18,r12
-	andi r18,12
+	rcall .L_aif_attract_btn
 	breq .+2
-	rjmp .L_aif_req1
+	rjmp .L_aif_to_title
 	push r29
 	ldi r29,6
 	ldi r30,lo8(gs(ArcadeEntranceStep))
@@ -380,24 +391,20 @@ ArcadeInputFrame:
 .L_aif_prep_tut:
 	rcall PrepareTutorial
 	rjmp .L_aif_done
-	/* 4. Tutorial sequence (arcade_intro bit 5) */
+	/* 4. Tutorial sequence (arcade_intro bit 5) — any button returns to Title menu! */
 .L_aif_tutorial:
 	sbrs r20,5
 	rjmp .L_aif_demo_chk
 	lds r16,arcade_game_state+2
 	lds r17,arcade_game_state+3
-	or r18,r12
-	andi r18,12
+	rcall .L_aif_attract_btn
 	breq 8f
-	ldi r24,1
-	sts arcade_requested_round,r24
-	rjmp 10f
+	rjmp .L_aif_to_title
 8:
 	ldi r29,5
 	ldi r30,lo8(gs(ArcadeTutorialStep))
 	ldi r31,hi8(gs(ArcadeTutorialStep))
 	rcall .L_aif_run_ticks
-10:
 	lds r24,arcade_game_state+2
 	lds r25,arcade_game_state+3
 	cp r16,r24
@@ -413,41 +420,124 @@ ArcadeInputFrame:
 	brsh .+2
 	rjmp .L_aif_prep_tut
 	rjmp .L_aif_done
-	/* 5. Demo mode abort check (arcade_intro bit 6) */
+	/* 5. Demo mode abort check (arcade_intro bit 6) — returns to Title menu! */
 .L_aif_demo_chk:
 	sbrs r20,6
 	rjmp .L_aif_play_btns
-	mov r20,r18
-	or r20,r12
-	andi r20,12
-	breq .L_aif_play_btns
+	rcall .L_aif_attract_btn
+	brne .L_aif_to_title
+	rjmp .L_aif_dir_done
+.L_aif_to_title:
 	sts arcade_render_scene,r1
-	rjmp .L_aif_req1
-	/* 6. Gameplay / Demo controls */
+	ldi r24,4
+	sts arcade_load_state,r24
+	rjmp .L_aif_done
+	/* 6. Active gameplay: peer-quit notices, BACK/QUIT in-game menu, and UzeNet lockstep */
 .L_aif_play_btns:
-	/* UzeNet lockstep gate (net_phase >= NP_ROOM): confirmed pads drive both players! */
+	/* 6a. Frozen remote peer-quit / peer-lost notice (arcade_menu bits 2..3). */
+	lds r24,arcade_menu
+	andi r24,0x0c
+	breq .L_aif_chk_lquit
+	rcall .L_aif_confirm_b
+	breq .L_aif_freeze
+.L_aif_net_quit_go:
+	ldi r24,11                   /* NP_STOP -> main() runs NetStop */
+	sts net_phase,r24
+.L_aif_quit_go:
+	sts arcade_menu,r1
+	ldi r24,4
+	sts arcade_load_state,r24
+.L_aif_freeze:
+	rjmp .L_aif_snd_off
+.L_aif_chk_lquit:
+	/* 6b. Graceful local UzeNet QUIT in progress (arcade_menu bit 4). */
+	lds r24,arcade_menu
+	sbrs r24,4
+	rjmp .L_aif_menu_ctrl
+	lds r25,net_phase
+	tst r25                      /* NP_OFF: main() already completed NetStop! */
+	breq .L_aif_quit_go
+	cpi r25,10                   /* NP_FAILED or NP_STOP -> finish exit */
+	brsh .L_aif_net_quit_go
+	cpi r25,8                    /* NP_RUN -> send UE_END immediately */
+	brne 101f
+	rcall NetExchangeLocal
+	rjmp .L_aif_freeze
+101:
+	lds r24,arcade_world_frame
+	lds r25,net_t_start
+	sub r24,r25
+	cpi r24,24                   /* 400 ms bound if peer already dead */
+	brlo .L_aif_freeze
+	rjmp .L_aif_net_quit_go
+.L_aif_menu_ctrl:
+	/* 6c. In-game BACK / QUIT menu (opened by START or SELECT; works in 1P, 2P, and UzeNet). */
+	lds r24,arcade_menu
+	sbrc r24,0
+	rjmp .L_aif_menu_nav
+	mov r25,r18
+	lds r21,net_phase
+	cpi r21,7
+	brsh 102f
+	or r25,r12                   /* allow P2 START/SELECT in Local 2P */
+102:
+	andi r25,12                  /* START or SELECT pressed? */
+	breq .L_aif_after_menu
+	lds r20,arcade_life
+	cpi r20,6                    /* Game Over / Finished: START restarts local game */
+	brlo 104f
+	cpi r21,7
+	brsh .L_aif_after_menu
+	rjmp .L_aif_req1
+104:
+	ldi r24,1                    /* open menu, cursor on BACK */
+	sts arcade_menu,r24
+	cpi r21,7
+	brsh .L_aif_after_menu       /* never pause lockstep in UzeNet */
+	sts arcade_game_state+19,r24
+	rjmp .L_aif_after_menu
+.L_aif_menu_nav:
+	mov r25,r18
+	andi r25,0x34                /* UP, DOWN, or SELECT toggles BACK <-> QUIT */
+	breq 103f
+	ldi r20,2
+	eor r24,r20
+	sts arcade_menu,r24
+103:
+	sbrc r18,0                   /* B -> BACK (close menu) */
+	rjmp .L_aif_menu_close
+	rcall .L_aif_confirm
+	breq .L_aif_after_menu
+	sbrs r24,1                   /* cursor==0 (BACK) -> close */
+	rjmp .L_aif_menu_close
+	/* cursor==1 (QUIT confirmed!) */
+	sts arcade_game_state+19,r1
+	lds r20,net_phase
+	cpi r20,7
+	brsh .+2
+	rjmp .L_aif_quit_go
+	ldi r24,0x10                 /* local UzeNet QUIT -> send UE_END then NetStop */
+	sts arcade_menu,r24
+	lds r24,arcade_world_frame
+	sts net_t_start,r24
+	rjmp .L_aif_after_menu
+.L_aif_menu_close:
+	sts arcade_menu,r1
+	sts arcade_game_state+19,r1
+.L_aif_after_menu:
+	/* 6d. UzeNet lockstep gate (net_phase >= NP_ROOM): confirmed pads drive both players! */
 	lds r24,net_phase
 	cpi r24,7
-	brlo .L_aif_local_btns
-	/* Local Start+Select or transport fault exits cleanly back to Title. */
-	lds r25,joypad1_status_lo
-	andi r25,12
-	cpi r25,12
-	breq .L_aif_net_abort
-	cpi r24,10                   /* NP_FAILED or NP_STOP */
-	brsh .L_aif_net_abort
+	brlo .L_aif_dir_done
+	cpi r24,10                   /* NP_FAILED / NP_STOP without notice -> abort */
+	brlo .+2
+	rjmp .L_aif_net_quit_go
 	cpi r24,8                    /* NP_RUN? */
 	breq .L_aif_net_run
 	cpi r24,7                    /* NP_ROOM: submit first UM_EXCHANGE */
 	brne .L_aif_net_hold
 	rcall NetExchangeLocal
 .L_aif_net_hold:
-	rjmp .L_aif_post_ticks
-.L_aif_net_abort:
-	ldi r24,11                   /* NP_STOP -> main() runs NetStop */
-	sts net_phase,r24
-	ldi r24,4
-	sts arcade_load_state,r24
 	rjmp .L_aif_post_ticks
 .L_aif_net_run:
 	/* Decode confirmed seat 1 -> P2 and seat 0 -> P1 via CoopDecodePad. */
@@ -464,45 +554,6 @@ ArcadeInputFrame:
 	rcall .L_aif_net_pad
 	mov r28,r24
 	mov r29,r25
-	rjmp .L_aif_dir_done
-.L_aif_local_btns:
-	sbrs r18,3
-	rjmp 11f
-	lds r20,arcade_life
-	cpi r20,6
-	brlo 111f
-	ldi r20,1
-	sts arcade_requested_round,r20
-	rjmp 11f
-111:
-	lds r21,arcade_game_state+19
-	ldi r20,1
-	eor r20,r21
-	sts arcade_game_state+19,r20
-11:
-	sbrs r18,2
-	rjmp 12f
-	ldi r20,1
-	sts arcade_requested_round,r20
-12:
-	/* Level-skip cheat: X/R=+1, Y=+4, L=-1. */
-	clr r20
-	sbrc r19,1
-	ldi r20,1
-	sbrc r19,3
-	ldi r20,1
-	sbrc r18,1
-	ldi r20,4
-	sbrc r19,2
-	ldi r20,255
-	tst r20
-	breq .L_aif_dir_done
-	lds r18,arcade_game_state+7
-	add r18,r20
-	brne 121f
-	ldi r18,1
-121:
-	sts arcade_requested_round,r18
 .L_aif_dir_done:
 	lds r24,arcade_game_state+19
 	tst r24
@@ -595,11 +646,8 @@ ArcadeInputFrame:
 	lds r24,arcade_coop
 	sbrs r24,1
 	rcall CoopCrushTick
-	lds r24,arcade_coop
-	sbrs r24,0
-	rjmp 20f
-	sbrc r24,2
-	rjmp 20f
+	rcall .L_aif_p2_live
+	brcc 20f
 	rcall CoopSwapPlayer
 	rcall CoopCrushTick
 	rcall CoopSwapPlayer
@@ -615,14 +663,8 @@ ArcadeInputFrame:
 	sbrs r24,1
 	rcall .L_aif_one_move_p1
 	/* P2 movement & terrain */
-	lds r24,arcade_coop
-	sbrs r24,0
-	rjmp 21f
-	sbrc r24,2
-	rjmp 21f
-	lds r24,arcade_game_state+5
-	sbrc r24,7
-	rjmp 21f
+	rcall .L_aif_p2_alive
+	brcc 21f
 	rcall CoopSwapPlayer
 	mov r24,r13
 	mov r20,r12
@@ -657,14 +699,8 @@ ArcadeInputFrame:
 	sbrs r24,1
 	rcall .L_aif_one_harp_p1
 	/* P2 harpoon & contact */
-	lds r24,arcade_coop
-	sbrs r24,0
-	rjmp .L_aif_snds
-	sbrc r24,2
-	rjmp .L_aif_snds
-	lds r24,arcade_game_state+5
-	sbrc r24,7
-	rjmp .L_aif_snds
+	rcall .L_aif_p2_alive
+	brcc .L_aif_snds
 	rcall CoopSwapPlayer
 	mov r24,r12
 	rcall .L_aif_one_harp
@@ -786,17 +822,14 @@ ArcadeInputFrame:
 	lds r24,arcade_p2_state+1
 261:
 	cpi r24,88
-	brlo 27f
-	cpi r24,152
-	brsh 28f
-	subi r24,80
-	rjmp 29f
+	brsh 27f
+	ldi r24,88
 27:
-	ldi r24,8
-	rjmp 29f
+	cpi r24,152
+	brlo 28f
+	ldi r24,152
 28:
-	ldi r24,72
-29:
+	subi r24,80
 	lds r18,arcade_camera_y
 	sub r24,r18
 	cpi r24,3
@@ -816,15 +849,7 @@ ArcadeInputFrame:
 	sts arcade_next_camera_y,r24
 	ldi r24,1
 	sts arcade_render_scene,r24
-	pop r29
-	pop r28
-	pop r17
-	pop r16
-	pop r15
-	pop r14
-	pop r13
-	pop r12
-	rjmp ArcadeBlink1P
+	rcall ArcadeBlink1P
 .L_aif_done:
 	pop r29
 	pop r28
@@ -834,6 +859,48 @@ ArcadeInputFrame:
 	pop r14
 	pop r13
 	pop r12
+	ret
+/* Shared helpers: P2 live/alive checks (returns C=1 if active). */
+.L_aif_p2_alive:
+	lds r24,arcade_game_state+5
+	sbrs r24,7
+	rjmp .L_aif_p2_live
+	clc
+	ret
+.L_aif_p2_live:
+	lds r24,arcade_coop
+	andi r24,5                   /* bit0==1 && bit2==0 <=> (r24 & 5) == 1 */
+	subi r24,1
+	cpi r24,1                    /* C=1 iff (r24-1) == 0 */
+	ret
+/* Shared button helpers: confirm (START|A), confirm_b (START|A|B), attract (P1/P2 START|SEL|A|B). */
+.L_aif_confirm_b:
+	mov r25,r18
+	andi r25,9
+	rjmp 2f
+.L_aif_confirm:
+	mov r25,r18
+	andi r25,8
+2:
+	sbrc r19,0
+	ori r25,1
+	tst r25
+	ret
+.L_aif_attract_btn:
+	mov r25,r18
+	or r25,r12
+	andi r25,0x0d
+	rjmp 2b
+/* Shared helper: stamp 7-byte title status message from Z at row 20 col 10 (vram+570). */
+.L_aif_title_msg:
+	ldi r26,lo8(vram+570)
+	ldi r27,hi8(vram+570)
+	ldi r24,7
+1:
+	lpm r25,Z+
+	st X+,r25
+	dec r24
+	brne 1b
 	ret
 /* Shared joypad reader + edge/old_pad update: r24=port, X=&old_pad.
  * Returns r19:r18=newly_pressed, r24=dir, r25=raw_pump. */
@@ -1025,12 +1092,10 @@ ArcadePublishCamera:
 	.type main,@function
 main:
 	rcall ArcadeStageCacheInit
-	ldi r25,hi8(arcade_game_tiles)
-	rcall .L_main_bank
-	ldi r22,15
+	rcall .L_main_game_bank
 	ldi r24,lo8(arcade_round_palettes)
 	ldi r25,hi8(arcade_round_palettes)
-	call SetPalette
+	rcall .L_main_pal
 	rcall ArcadeEepromLoad
 	ldi r24,0
 	call ReadJoypad
@@ -1048,10 +1113,9 @@ main:
 	sts namco_underruns,r1
 	lds r24,arcade_next_camera_y
 	sts arcade_camera_y,r24
-	ldi r22,15
 	ldi r24,lo8(arcade_intro_black_palette)
 	ldi r25,hi8(arcade_intro_black_palette)
-	call SetPalette
+	rcall .L_main_pal
 	ldi r24,lo8(gs(ArcadePublishCamera))
 	ldi r25,hi8(gs(ArcadePublishCamera))
 	call SetUserPreVsyncCallback
@@ -1108,17 +1172,16 @@ main:
 	cpi r28,8
 	brne 6f
 	rcall NetStop
-	ldi r25,hi8(arcade_game_tiles)
-	rcall .L_main_bank
+	rcall .L_main_game_bank
 	call ArcadeContinueInit
-	call ArcadeSoundInit
 	sts arcade_render_scene,r16
 	sts arcade_next_camera_y,r28
-	rjmp .L_main_done
+	rjmp .L_main_snd
 6:
 	cpi r28,4
 	brne 7f
 	rcall NetStop
+	sts arcade_menu,r1
 	lds r24,arcade_coop
 	andi r24,0xC0                /* deactivate 2P during Title/Entrance/Tutorial/Demo */
 	sts arcade_coop,r24
@@ -1148,8 +1211,8 @@ main:
 	call ArcadeLoadNextRound
 	rjmp .L_main_done
 10:
-	ldi r25,hi8(arcade_game_tiles)
-	rcall .L_main_bank
+	sts arcade_menu,r1
+	rcall .L_main_game_bank
 	/* Activate 2P iff LOCAL 2P (0x40) or active UzeNet (NP_ROOM), and not Attract Demo. */
 	lds r25,arcade_coop
 	andi r25,0xC0
@@ -1197,9 +1260,14 @@ main:
 	rcall .L_main_bank
 	call ArcadeTitleInit
 	rjmp ArcadeTitleDrawDiff
+.L_main_game_bank:
+	ldi r25,hi8(arcade_game_tiles)
 .L_main_bank:
 	clr r24
 	jmp SetTileTable
+.L_main_pal:
+	ldi r22,15
+	jmp SetPalette
 .L_main_init_game:
 	call ArcadeInitStage
 	call ArcadeEnemiesInit

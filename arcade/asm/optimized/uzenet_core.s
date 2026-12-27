@@ -60,19 +60,20 @@
 .equ U_TSINCE,   22
 
 /* 22-byte UM_START payload template (body[2..23] sans CRC) packed in .uzepgmorigin!
- * Game ID: DIGDUG82; compat: 44 44 01 (00 ^ diff); room: 0 (automatch);
+ * Game ID: DIGDUG82; compat: 44 44 02 (00 ^ diff); room: 0 (automatch);
  * local: 1, total: 2; flags: 0xC1 (width=1 | UM_DEFER | redundant);
- * delay: 0x84 (UM_AUTO_DELAY | max 4); rollback: 0. */
+ * delay: 0x88 (UM_AUTO_DELAY | max 8 -> smooth 60 FPS up to ~133 ms RTT); rollback: 0. */
 	.section .uzepgmorigin,"a",@progbits
 .L_un_start_cfg:
 	.byte 1,'D','I','G','D','U','G','8','2'
-	.byte 0x44,0x44,0x01,0x00
+	.byte 0x44,0x44,0x02,0x00
 	.byte 0,0,0,0
-	.byte 1,2,0xc1,0x84,0
+	.byte 1,2,0xc1,0x88,0
 
 	.section .bss.uzenet,"aw",@nobits
 .global net_rx_ring,net_rx_head,net_rx_tail,net_rx_err
 .global net_rx_buf,net_req,net_phase,net_flags,net_tx_len,net_tx_flag
+.global net_t_start,net_in_pump,arcade_menu
 net_rx_ring:   .zero 16
 net_rx_head:   .zero 1
 net_rx_tail:   .zero 1
@@ -88,6 +89,8 @@ net_tx_len:    .zero 1
 net_tx_flag:   .zero 1
 net_t_start:   .zero 1
 net_t_since:   .zero 1
+net_in_pump:   .zero 1
+arcade_menu:   .zero 1
 
 	.section .text.uzenet,"ax",@progbits
 .L_un_enter_hdr:
@@ -131,33 +134,34 @@ net_t_since:   .zero 1
 	brne 1b
 	ret
 
-/* Internal: atomic PA7 receive-space update (active in phases 5..9; Y = net_rx_head).
- * Pauses at free <= 9; resumes at free >= 11 (tail=7 + hw=2 + hysteresis=1). */
+/* Internal: lock-free PA7 receive-space update (0 cli -> 0 HSYNC jitter; Y = net_rx_head).
+ * namco_mixer.s handles pausing (1 -> 0) atomically at used >= 6; this only resumes (0 -> 1)
+ * when free >= 11 (used <= 4, i.e. tail=7 + hw=2 + hysteresis=1). */
 .L_un_flow:
+	sbic IO_DDRA,7               /* already ready; namco_mixer pauses atomically */
+	ret
 	ldd r18,Y+U_PHASE
 	subi r18,NP_ENTRY
 	cpi r18,5
 	brsh .L_un_flow_ret
-	in r0,IO_SREG
-	cli
+	rcall .L_un_free
+	cpi r18,11                   /* free >= 11 (used <= 4) => safe to resume */
+	brlo .L_un_flow_ret
+	cbi IO_PORTA,7
+	sbi IO_DDRA,7
+	/* Recheck in case VSync ISR preempted and filled ring past threshold. */
+	rcall .L_un_free
+	cpi r18,10
+	brsh .L_un_flow_ret
+	cbi IO_DDRA,7
+.L_un_flow_ret:
+	ret
+.L_un_free:
 	ldd r18,Y+U_TAIL
 	ldd r19,Y+U_HEAD
 	sub r18,r19
 	dec r18
-	andi r18,15                  /* free = (tail - head - 1) & 15 */
-	ldi r20,10
-	sbic IO_DDRA,7               /* DDRA.7 == 1 IS hardware pa7_ready! */
-	ldi r20,9
-	cp r20,r18                   /* r20 < free => ready! */
-	brsh 2f
-	cbi IO_PORTA,7
-	sbi IO_DDRA,7
-	rjmp 3f
-2:
-	cbi IO_DDRA,7
-3:
-	out IO_SREG,r0
-.L_un_flow_ret:
+	andi r18,15
 	ret
 
 /* Internal: launch UM_START request (shared by warm reuse & ENTERED; Y = net_rx_head). */
@@ -275,6 +279,27 @@ NetTxPump:
 2:
 	std Z+U_TXLEN,r1             /* retain net_tx_pos for retry rewind! */
 .L_ntp_ret:
+	/* Continuous main-thread RX drain during WaitVsync: prevents net_rx_ring
+	 * from ever hitting the 6-byte PA7 pause wall mid-frame (enabling full 60 FPS
+	 * single-frame UM_EXCHANGE round trips and saving 1-2 VBlank scanlines). */
+	ldd r18,Z+U_HEAD
+	ldd r19,Z+U_TAIL
+	cp r18,r19
+	breq .L_ntp_done
+	ldd r18,Z+U_PHASE
+	subi r18,NP_ENTRY
+	cpi r18,5
+	brsh .L_ntp_done
+	ldi r24,1
+	sts net_in_pump,r24
+	push r28
+	push r29
+	movw r28,r30
+	rcall .L_un_drain_rx
+	pop r29
+	pop r28
+	sts net_in_pump,r1
+.L_ntp_done:
 	ret
 	.size NetTxPump,.-NetTxPump
 
@@ -290,9 +315,12 @@ NetStart:
 	call IsRunningInEmulator
 	cpi r24,2
 	brlo 1f
+	ldi r24,0x20                 /* mark emulator-netplay block for Title notice */
+	sts arcade_menu,r24
 	rcall .L_un_fault
 	rjmp .L_nst_ret
 1:
+	sts arcade_menu,r1
 	rcall .L_un_hw_off
 	ldd r20,Y+U_FLAGS
 	andi r20,(1<<NF_REUSE)
@@ -436,16 +464,29 @@ NetPoll:
 	breq .L_np_fast_ret
 	cpi r18,NP_FAILED
 	brsh .L_np_fast_ret          /* NP_FAILED or NP_STOP */
+	lds r19,net_in_pump
+	tst r19
+	brne .L_np_fast_ret          /* WaitVsync is actively draining RX: skip safely */
 	push r28
 	push r29
 	ldi r28,lo8(net_rx_head)
 	ldi r29,hi8(net_rx_head)
 	ldd r19,Y+U_ERR
 	tst r19
-	brne .L_np_fault
+	breq .L_np_no_err
+	cpi r18,NP_ROOM
+	brlo .L_np_fault
+	lds r19,arcade_menu
+	sbrc r19,4                   /* local QUIT in progress -> silent */
+	rjmp .L_np_fault
+	ldi r19,0x08                 /* RX/framing error during match -> PEER LOST */
+	sts arcade_menu,r19
+	rjmp .L_np_fault
+.L_np_no_err:
 	lds r22,arcade_world_frame
 	cpi r18,NP_START
-	brsh .L_np_ready
+	brlo .+2
+	rjmp .L_np_ready
 	/* --- Phases 1..5: PA7 entry + ENTERED timeout (120 frames = 2.0 s) --- */
 	ldd r19,Y+U_TSTART
 	mov r24,r22
@@ -453,7 +494,8 @@ NetPoll:
 	cpi r24,120
 	brsh .L_np_fault
 	cpi r18,NP_ENTRY
-	breq .L_np_rx
+	brne .+2
+	rjmp .L_np_rx_chk
 	cpi r18,NP_HIGH_ACK
 	breq .L_np_high_ack
 	cpi r18,NP_LOW_ACK
@@ -504,9 +546,10 @@ NetPoll:
 	std Y+U_PHASE,r18
 	ldi r24,0x18                 /* RXEN0|TXEN0 */
 	sts MEM_UCSR0B,r24
-	rjmp .L_np_rx_done
+	rcall .L_un_flow
+	rjmp .L_np_pop
 
-	/* --- Phases 6..9: 250ms retry check + RX ring drain --- */
+	/* --- Phases 6..9: 250ms retry check + fallback RX ring drain --- */
 .L_np_ready:
 	ldd r18,Y+U_TXLEN
 	tst r18
@@ -524,11 +567,18 @@ NetPoll:
 	std Y+U_TXPOS,r1
 	std Y+U_TSINCE,r22
 	std Y+U_TXLEN,r24            /* publish rewind last! */
-
+.L_np_rx_chk:
 .L_np_rx:
+	rcall .L_un_drain_rx
+	rjmp .L_np_pop
+
+/* Internal: drain up to 16 bytes from net_rx_ring and refresh PA7 flow (Y = net_rx_head). */
+.L_un_drain_rx:
 	ldi r23,16
 .L_np_rx_loop:
 	ldd r18,Y+U_PHASE
+	cpi r18,NP_ENTRY
+	brlo .L_np_rx_done
 	cpi r18,NP_ROOM
 	brlo 1f
 	cpi r18,NP_EXCH
@@ -552,8 +602,7 @@ NetPoll:
 	dec r23
 	brne .L_np_rx_loop
 .L_np_rx_done:
-	rcall .L_un_flow
-	rjmp .L_np_pop
+	rjmp .L_un_flow
 
 /* Internal: feed 1 raw byte (r24) into 0x7e/0x7d frame decoder & dispatch replies (Y = net_rx_head). */
 .L_un_feed_byte:
@@ -696,42 +745,73 @@ NetPoll:
 	ldd r20,Z+2
 	andi r20,0xb0                /* UM_OK | UM_REPAIR | UM_ERROR */
 	cpi r20,0x80
-	brne .L_ufb_fault
+	breq .L_ufb_ok
+	/* Record remote peer quit (UE_ENDED=9) vs disconnect/error during active match. */
+	ldd r25,Y+U_PHASE
+	cpi r25,NP_ROOM
+	brlo .L_ufb_fault
+	lds r25,arcade_menu
+	sbrc r25,4                   /* local QUIT in progress -> complete cleanly */
+	rjmp .L_ufb_local_quit_done
+	ldi r24,0x08                 /* PEER LOST */
+	cpi r19,4
+	brlo 6f
+	ldd r21,Z+3
+	cpi r21,9                    /* UE_ENDED => remote player selected QUIT */
+	brne 6f
+	ldi r24,0x04                 /* PEER QUIT */
+6:
+	sts arcade_menu,r24
+	rjmp .L_ufb_fault
+.L_ufb_local_quit_done:
+	ldi r24,NP_STOP
+	std Y+U_PHASE,r24
+	ret
+.L_ufb_ok:
 	ldd r25,Y+U_PHASE
 	cpi r25,NP_START
 	brne .L_ufb_chk_exch
 	/* Validate START ready reply: len==10, local in {1,2}, all==3, width==1. */
 	cpi r19,10
-	brne .L_ufb_fault
+	brne .L_ufb_fault2
 	ldd r20,Z+3
 	cpi r20,1
 	breq 5f
 	cpi r20,2
-	brne .L_ufb_fault
+	brne .L_ufb_fault2
 	ori r24,(1<<NF_LOCALP2)
 	std Y+U_FLAGS,r24
 5:
 	ldd r20,Z+4
 	cpi r20,3
-	brne .L_ufb_fault
+	brne .L_ufb_fault2
 	ldd r20,Z+5
 	cpi r20,1
-	brne .L_ufb_fault
+	brne .L_ufb_fault2
 	ldi r24,NP_ROOM
 	std Y+U_PHASE,r24
 	ret
 .L_ufb_chk_exch:
 	cpi r25,NP_EXCH
-	brne .L_ufb_fault
+	brne .L_ufb_fault2
+	cpi r19,3                    /* graceful UE_END reply (len==3) when local QUIT active */
+	brne 7f
+	lds r20,arcade_menu
+	sbrc r20,4
+	rjmp .L_ufb_local_quit_done
+7:
 	cpi r19,5                    /* 3 header + 2 seat pad bytes */
-	brne .L_ufb_fault
+	brne .L_ufb_fault2
 	ldi r24,NP_RUN
 	std Y+U_PHASE,r24
 	ret
+.L_ufb_fault2:
+	rjmp .L_un_fault
 	.size NetPoll,.-NetPoll
 
 /* Public: NetExchangeLocal — pack local P1 pad (A|B -> bit 0, D-pad bits 4..7)
- * and submit deferred UM_EXCHANGE if idle. Returns r24=1 queued, 0 busy. */
+ * and submit deferred UM_EXCHANGE if idle (or neutral 0x00 while in-game menu open,
+ * or graceful UE_END op=23 when local QUIT confirmed). Returns r24=1 queued, 0 busy. */
 .global NetExchangeLocal
 	.type NetExchangeLocal,@function
 NetExchangeLocal:
@@ -751,17 +831,29 @@ NetExchangeLocal:
 	brne 2f
 	andi r20,~(1<<NF_TXSETUP)
 	std Y+U_FLAGS,r20
+	ldi r26,lo8(net_req)
+	ldi r27,hi8(net_req)
+	lds r21,arcade_menu
+	sbrs r21,4                   /* local QUIT -> send UE_END (op=23, 0 args) to notify peer! */
+	rjmp 1f
+	ldi r18,23                   /* UE_END */
+	std Y+U_REQ+2,r18
+	clr r19
+	rjmp 4f
+1:
 	clr r24
+	sbrc r21,0                   /* in-game menu open -> send neutral 0x00 pad */
+	rjmp 5f
 	call ReadJoypad
 	sbrc r25,0                   /* merge BTN_A (0x100) into BTN_B (0x01) */
 	ori r24,1
-	andi r24,0xf1                /* keep UP/DOWN/LEFT/RIGHT + PUMP (no local pause/cheat) */
+	andi r24,0xf1                /* keep UP/DOWN/LEFT/RIGHT + PUMP */
+5:
 	ldi r18,3                    /* UM_EXCHANGE */
 	std Y+U_REQ+2,r18
 	std Y+U_REQ+3,r24
-	ldi r26,lo8(net_req)
-	ldi r27,hi8(net_req)
 	ldi r19,1
+4:
 	rcall .L_un_send_req
 	ldi r24,NP_EXCH
 	std Y+U_PHASE,r24

@@ -502,6 +502,10 @@
           "source": "arcade/asm/optimized/scene_render.s"
         },
         {
+          "function": "DrawMenuOverlay",
+          "source": "arcade/asm/optimized/scene_render.s"
+        },
+        {
           "function": "ArcadeEepromLoad",
           "source": "arcade/asm/optimized/scene_render.s"
         },

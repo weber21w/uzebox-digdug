@@ -85,16 +85,20 @@ ArcadeRocksInit:
 	inc r28
 	cpi r28,7
 	brne 1b
-	sts arcade_game_state+17,r1
-	sts arcade_game_state+18,r1
-	sts arcade_game_state+22,r1
-	sts arcade_game_state+23,r1
+	ldi r30,lo8(arcade_game_state+17)
+	ldi r31,hi8(arcade_game_state+17)
+	st Z,r1
+	std Z+1,r1
+	std Z+5,r1
+	std Z+6,r1
 	pop r29
 	pop r28
 	ret
 	.size ArcadeRocksInit,.-ArcadeRocksInit
 
 	.section .text.Cap,"ax",@progbits
+.L_cap_tbl:
+	.byte 2,3,255,255,2,3,3,3,12,12,2,2
 	.type Cap,@function
 Cap:
 	/* r25:r24 = address. 0 pushes! ArcadeReadTile preserves r26:r27. */
@@ -105,30 +109,15 @@ Cap:
 	breq 4f
 	movw r24,r26
 	call ArcadeReadTile
-	ldi r22,2
-	cpi r24,0
-	breq 3f
-	cpi r24,4
-	breq 3f
-	cpi r24,10
-	breq 3f
-	cpi r24,11
-	breq 3f
-	ldi r22,3
-	cpi r24,1
-	breq 3f
-	cpi r24,5
-	breq 3f
-	cpi r24,6
-	breq 3f
-	cpi r24,7
-	breq 3f
-	ldi r22,12
-	cpi r24,8
-	breq 3f
-	cpi r24,9
-	brne 4f
-3:
+	cpi r24,12
+	brsh 4f
+	ldi r30,lo8(.L_cap_tbl)
+	ldi r31,hi8(.L_cap_tbl)
+	add r30,r24
+	adc r31,r1
+	lpm r22,Z
+	sbrc r22,7
+	ret
 	movw r24,r26
 	jmp ArcadeWriteTile
 4:
@@ -358,39 +347,29 @@ ArcadeRockStep:
 	subi r26,lo8(-0x83A1)
 	sbci r27,hi8(-0x83A1)
 	movw r24,r26
-	adiw r24,1                   /* a + 1 */
-	call ArcadeReadTile
-	cpi r24,0x7F
-	breq .L_rst_nocap
-	movw r24,r26
-	subi r24,31
-	sbci r25,0                   /* a - 31 */
-	call ArcadeReadTile
-	cpi r24,0x7F
-	breq .L_rst_nocap
-	push r26
-	push r27
-	movw r24,r26
-	rcall Cap
-	pop r27
-	pop r26
-	push r26
-	push r27
-	movw r24,r26
-	subi r24,32
-	sbci r25,0
-	rcall Cap
-	pop r27
-	pop r26
-.L_rst_nocap:
-	movw r24,r26
 	adiw r24,1                   /* a + 1 -> l */
 	call ArcadeReadTile
-	mov r28,r24                  /* save l */
+	mov r28,r24                  /* save l (callee-saved, preserved by Cap) */
 	movw r24,r26
 	subi r24,31
 	sbci r25,0                   /* a - 31 -> r */
 	call ArcadeReadTile
+	cpi r28,0x7F
+	breq .L_rst_nocap
+	cpi r24,0x7F
+	breq .L_rst_nocap
+	push r24                     /* save r across Cap(a) and Cap(a-32) (disjoint from a+1, a-31!) */
+	push r26
+	push r27
+	movw r24,r26
+	rcall Cap
+	pop r25
+	pop r24
+	subi r24,32
+	sbci r25,0
+	rcall Cap
+	pop r24
+.L_rst_nocap:
 	/* left = l==12 || (l-5)<5 || (l<4 && (l&1)) */
 	cpi r28,12
 	breq .L_rst_left_ok
@@ -623,17 +602,19 @@ ArcadeRockStep:
 16:
 	subi r29,lo8(-8)
 .L_rst_commit:
+	clt
+	rjmp 20f
+.L_rst_shatter:
+	set
+20:
 	mov r24,r12
 	mov r22,r29
 	mov r20,r13
 	mov r18,r15
+	brts 21f
 	rcall ArcadeRockSet
 	rjmp .L_rst_done
-.L_rst_shatter:
-	mov r24,r12
-	mov r22,r29
-	mov r20,r13
-	mov r18,r15
+21:
 	rcall Shatter
 .L_rst_done:
 	pop r29

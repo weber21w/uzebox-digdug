@@ -414,12 +414,6 @@ ArcadeEntranceStep:
 .L_es_carve_done:
 	rjmp .L_es_finish
 9:
-	ldi r19,28
-	mul r18,r19
-	movw r30,r0
-	clr r1
-	subi r30,lo8(-(vram+2))
-	sbci r31,hi8(-(vram+2))
 	ldi r24,241                  /* 0x03 left serrated */
 	ldi r25,240                  /* 0x02 right serrated */
 	cpi r18,13
@@ -427,8 +421,8 @@ ArcadeEntranceStep:
 	ldi r24,243                  /* 0x05 rounded bottom-left corner */
 	ldi r25,245                  /* 0x09 bottom serrated */
 4:
-	st Z,r24
-	std Z+1,r25
+	ldi r19,2
+	rcall .L_es_vpair
 	rjmp .L_es_finish
 .L_es_chk_horiz:
 	cpi r22,80
@@ -483,22 +477,16 @@ ArcadeEntranceStep:
 	brlo .L_es_finish
 	cpi r18,13
 	brsh .L_es_finish
-	ldi r19,28
-	mul r18,r19
-	movw r30,r0
-	clr r1
-	subi r30,lo8(-(vram+24))
-	sbci r31,hi8(-(vram+24))
 	ldi r24,241                  /* 0x03 left serrated */
 	ldi r25,240                  /* 0x02 right serrated */
+	ldi r19,24
+	rcall .L_es_vpair
 	cpi r18,12
-	brne 8f
+	brne .L_es_finish
 	ldi r24,128                  /* black inner corner at (12,24) */
+	st Z,r24
 	ldi r19,242                  /* 0x04 rounded bottom-right corner at (13,25) */
 	std Z+29,r19
-8:
-	st Z,r24
-	std Z+1,r25
 .L_es_finish:
 	rcall Logo
 	ldi r24,1
@@ -510,5 +498,17 @@ ArcadeEntranceStep:
 .L_es_ret:
 	pop r29
 	pop r28
+	ret
+.L_es_vpair:
+	ldi r22,28
+	mul r18,r22
+	movw r30,r0
+	clr r1
+	add r30,r19
+	adc r31,r1
+	subi r30,lo8(-(vram))
+	sbci r31,hi8(-(vram))
+	st Z,r24
+	std Z+1,r25
 	ret
 	.size ArcadeEntranceStep,.-ArcadeEntranceStep

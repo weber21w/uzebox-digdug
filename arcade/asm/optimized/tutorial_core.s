@@ -13,13 +13,15 @@ ArcadeTutorialInit:
 	andi r24,2
 	ori r24,32
 	sts arcade_intro,r24
-	sts arcade_game_state,r1
-	sts arcade_game_state+1,r1
-	sts arcade_game_state+2,r1
-	sts arcade_game_state+3,r1
+	ldi r30,lo8(arcade_game_state)
+	ldi r31,hi8(arcade_game_state)
+	ldi r20,6
+0:
+	st Z+,r1
+	dec r20
+	brne 0b
 	ldi r24,2
 	sts arcade_game_state+4,r24
-	sts arcade_game_state+5,r1   /* dt_wait = 0 */
 	ldi r30,lo8(arcade_tutorial_initial_sprites)
 	ldi r31,hi8(arcade_tutorial_initial_sprites)
 	ldi r26,lo8(arcade_enemies)
@@ -119,10 +121,7 @@ ArcadeTutorialStep:
 	tst r22
 	brne .L_ts_dec
 	lpm r22,Z+                   /* fetch next 1-byte dt */
-	subi r30,lo8(arcade_tutorial_events_v2)
-	sbci r31,hi8(arcade_tutorial_events_v2)
-	sts arcade_game_state+2,r30
-	sts arcade_game_state+3,r31
+	rcall .L_ts_save_ptr
 	subi r30,lo8(-(arcade_tutorial_events_v2))
 	sbci r31,hi8(-(arcade_tutorial_events_v2))
 .L_ts_dec:
@@ -167,23 +166,14 @@ ArcadeTutorialStep:
 	cpi r25,14
 	brsh .L_ts_row_all
 	ldi r19,4
-31:
-	st X+,r18
-	dec r19
-	brne 31b
+	rcall .L_ts_fill
 	adiw r26,20
 	ldi r19,4
-32:
-	st X+,r18
-	dec r19
-	brne 32b
+	rcall .L_ts_fill
 	rjmp .L_ts_cmd
 .L_ts_row_all:
 	ldi r19,28
-3:
-	st X+,r18
-	dec r19
-	brne 3b
+	rcall .L_ts_fill
 	rjmp .L_ts_cmd
 4:
 	cpi r24,72
@@ -212,10 +202,7 @@ ArcadeTutorialStep:
 	rjmp .L_ts_cmd
 .L_ts_done:
 	sts arcade_game_state+4,r21
-	subi r30,lo8(arcade_tutorial_events_v2)
-	sbci r31,hi8(arcade_tutorial_events_v2)
-	sts arcade_game_state+2,r30
-	sts arcade_game_state+3,r31
+	rcall .L_ts_save_ptr
 	cpi r21,6
 	breq .L_ts_ret0
 .L_ts_ret1:
@@ -223,5 +210,16 @@ ArcadeTutorialStep:
 	ret
 .L_ts_ret0:
 	ldi r24,0
+	ret
+.L_ts_fill:
+	st X+,r18
+	dec r19
+	brne .L_ts_fill
+	ret
+.L_ts_save_ptr:
+	subi r30,lo8(arcade_tutorial_events_v2)
+	sbci r31,hi8(arcade_tutorial_events_v2)
+	sts arcade_game_state+2,r30
+	sts arcade_game_state+3,r31
 	ret
 	.size ArcadeTutorialStep,.-ArcadeTutorialStep

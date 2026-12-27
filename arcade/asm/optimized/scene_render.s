@@ -5,30 +5,38 @@
 
 	.section .text.DrawRock,"ax",@progbits
 	.type DrawRock,@function
-DrawRock:
-	/* r24=x (uint8), r23:r22=y (uint16), r20=frame, r18=stationary (0 or 1..6) */
-	/* Viewport Y cull (16px tall) before pushing registers. */
-	lds r25,arcade_camera_y
-	mov r26,r25
-	cpi r26,16
+	/* Shared viewport Y cull: r23:r22=y, r19=height (16 or 24). Returns C=1 if visible. */
+.L_cull_y:
+	lds r26,arcade_camera_y
+	mov r27,r26
+	cpi r27,16
 	brsh 1f
-	ldi r26,16
+	ldi r27,16
 1:
-	mov r0,r26
-	movw r26,r22
-	adiw r26,16
-	cp r0,r26
-	cpc r1,r27
-	brlo 2f
-	ret
-2:
-	mov r26,r25
+	movw r30,r22
+	add r30,r19
+	adc r31,r1
+	cp r27,r30
+	cpc r1,r31
+	brsh 2f
 	clr r27
 	subi r26,lo8(-200)
 	sbci r27,hi8(-200)
 	cp r22,r26
 	cpc r23,r27
 	brlo 3f
+2:
+	clc
+	ret
+3:
+	sec
+	ret
+
+DrawRock:
+	/* r24=x (uint8), r23:r22=y (uint16), r20=frame, r18=stationary (0 or 1..6) */
+	ldi r19,16
+	rcall .L_cull_y
+	brcs 3f
 	ret
 3:
 	push r12
@@ -100,26 +108,9 @@ DrawRock:
 	.type LargeActor,@function
 LargeActor:
 	/* r25:r24=x (int16), r23:r22=y (uint16), r20=frame (116..127) */
-	/* Viewport Y cull: 24px tall. */
-	lds r26,arcade_camera_y
-	mov r27,r26
-	cpi r27,16
-	brsh 1f
-	ldi r27,16
-1:
-	movw r30,r22
-	adiw r30,24
-	cp r27,r30
-	cpc r1,r31
-	brlo 2f
-	ret
-2:
-	clr r27
-	subi r26,lo8(-200)
-	sbci r27,hi8(-200)
-	cp r22,r26
-	cpc r23,r27
-	brlo 3f
+	ldi r19,24
+	rcall .L_cull_y
+	brcs 3f
 	ret
 3:
 	push r12
@@ -600,18 +591,13 @@ DrawSceneBackground:
 	add r10,r24
 	adc r11,r25
 	clr r13                      /* accumulated corner mask via ror */
-	ldi r21,0
+	clr r21
+.L_dsb_crn_lp:
 	rcall .L_dsb_corner
 	ror r13
-	ldi r21,1
-	rcall .L_dsb_corner
-	ror r13
-	ldi r21,2
-	rcall .L_dsb_corner
-	ror r13
-	ldi r21,3
-	rcall .L_dsb_corner
-	ror r13
+	inc r21
+	cpi r21,4
+	brne .L_dsb_crn_lp
 	swap r13
 	movw r30,r14
 	st Z,r13
@@ -692,15 +678,8 @@ DrawSceneBackground:
 	/* 4. Rock & monster score popups */
 .L_dsb_popups:
 	lds r20,arcade_rock_popup+2
-	subi r20,0x39
-	cpi r20,14
-	brsh .L_dsb_monster_popup
-	ldi r25,8
-	mul r20,r25
-	movw r16,r0
-	clr r1
-	subi r16,lo8(-(arcade_monster_score_quads))
-	sbci r17,hi8(-(arcade_monster_score_quads))
+	rcall .L_dsb_pop_ptr
+	brcc .L_dsb_monster_popup
 	lds r24,arcade_rock_popup
 	lds r22,arcade_rock_popup+1
 	rcall .L_dsb_score_quad
@@ -710,21 +689,14 @@ DrawSceneBackground:
 	rcall .L_dsb_score_quad
 .L_dsb_monster_popup:
 	lds r20,arcade_popup+4
-	subi r20,0x39
-	cpi r20,14
-	brsh .L_dsb_done
+	rcall .L_dsb_pop_ptr
+	brcc .L_dsb_done
 	lds r24,arcade_fruit+4
 	mov r25,r24
 	andi r25,192
 	brne .L_dsb_done
 	sbrs r24,2
 	rjmp .L_dsb_done
-	ldi r25,8
-	mul r20,r25
-	movw r16,r0
-	clr r1
-	subi r16,lo8(-(arcade_monster_score_quads))
-	sbci r17,hi8(-(arcade_monster_score_quads))
 	lds r24,arcade_popup
 	lds r22,arcade_popup+1
 	rcall .L_dsb_score_quad
@@ -744,6 +716,21 @@ DrawSceneBackground:
 	pop r10
 	clr r24
 	rjmp DrawStatus
+.L_dsb_pop_ptr:
+	subi r20,0x39
+	cpi r20,14
+	brsh 1f
+	ldi r25,8
+	mul r20,r25
+	movw r16,r0
+	clr r1
+	subi r16,lo8(-(arcade_monster_score_quads))
+	sbci r17,hi8(-(arcade_monster_score_quads))
+	sec
+	ret
+1:
+	clc
+	ret
 
 .L_dsb_corner:
 	/* r10:r11=vram_ptr0, r28=rx, r29=rockY, r21=q (0..3). Returns C=1 if overlaid. */
@@ -952,10 +939,8 @@ ArcadeApplyRoundVisuals:
 	andi r24,180                 /* skip TITLE|TUTORIAL|ENTRANCE|CONTINUE */
 	breq .+2
 	ret
-	ldi r26,lo8(vram+98)         /* vram + 3*28 + 14 (row 3 sky) */
-	ldi r27,hi8(vram+98)
-	ldi r30,lo8(vram+126)        /* vram + 4*28 + 14 (row 4 horizon) */
-	ldi r31,hi8(vram+126)
+	ldi r25,14                   /* clear cols 14..26 (13 cols) */
+	rcall .L_arv_row_ptrs
 	ldi r18,13
 	ldi r19,144                  /* row 3 sky (0x8d) */
 	ldi r20,205                  /* row 4 horizon (0x7e) */
@@ -992,14 +977,7 @@ ArcadeApplyRoundVisuals:
 4:
 	ldi r25,27
 	sub r25,r19                  /* right-aligned start col (14..27) */
-	ldi r26,lo8(vram+84)         /* row 3 */
-	ldi r27,hi8(vram+84)
-	add r26,r25
-	adc r27,r1
-	ldi r30,lo8(vram+112)        /* row 4 */
-	ldi r31,hi8(vram+112)
-	add r30,r25
-	adc r31,r1
+	rcall .L_arv_row_ptrs
 	tst r18
 	breq .L_arv_small
 	ldi r20,206                  /* 128+78 big TL */
@@ -1024,6 +1002,14 @@ ArcadeApplyRoundVisuals:
 	dec r24
 	brne .L_arv_small_loop
 .L_arv_ret:
+	ret
+.L_arv_row_ptrs:
+	ldi r26,lo8(vram+84)         /* row 3 */
+	ldi r27,hi8(vram+84)
+	add r26,r25
+	adc r27,r1
+	movw r30,r26
+	adiw r30,28                  /* row 4 = row 3 + 28 */
 	ret
 	.size ArcadeApplyRoundVisuals,.-ArcadeApplyRoundVisuals
 
@@ -1059,10 +1045,12 @@ ArcadeBlink1P:
 	ldi r25,hi8(arcade_game_tiles+127*32)
 	movw r26,r24
 .L_b1p_store:
-	sts arcade_hud_pointers+2,r24
-	sts arcade_hud_pointers+3,r25
-	sts arcade_hud_pointers+4,r26
-	sts arcade_hud_pointers+5,r27
+	ldi r30,lo8(arcade_hud_pointers+2)
+	ldi r31,hi8(arcade_hud_pointers+2)
+	st Z+,r24
+	st Z+,r25
+	st Z+,r26
+	st Z,r27
 	ret
 	.size ArcadeBlink1P,.-ArcadeBlink1P
 
@@ -1208,12 +1196,7 @@ ArcadeTitleDrawDiff:
 	ldi r27,hi8(vram+597)
 	ldi r30,lo8(.L_tdiff_tbl)
 	ldi r31,hi8(.L_tdiff_tbl)
-	ldi r24,4
-1:
-	lpm r25,Z+
-	st X+,r25
-	dec r24
-	brne 1b
+	rcall .L_td_cp4
 	adiw r26,1                   /* col 13 blank space */
 	lds r24,arcade_difficulty_dip
 	andi r24,3
@@ -1221,12 +1204,7 @@ ArcadeTitleDrawDiff:
 	lsl r24
 	add r30,r24
 	adc r31,r1
-	ldi r24,4
-2:
-	lpm r25,Z+
-	st X+,r25
-	dec r24
-	brne 2b
+	rcall .L_td_cp4
 	/* Draw yellow arrow cursor (tile 118 = 246) at row 14/16/18, col 9. */
 	ldi r26,lo8(vram+401)
 	ldi r27,hi8(vram+401)
@@ -1236,9 +1214,14 @@ ArcadeTitleDrawDiff:
 	st X,r24
 	adiw r26,56
 	st X,r24
-	sts vram+522,r24             /* clear UZENET status (ERR) */
-	sts vram+523,r24
-	sts vram+524,r24
+	/* Clear row 20 status text (cols 10..16, vram+570..576) while keeping X=vram+513. */
+	ldi r30,lo8(vram+570)
+	ldi r31,hi8(vram+570)
+	ldi r25,7
+4:
+	st Z+,r24
+	dec r25
+	brne 4b
 	lds r25,arcade_coop
 	ldi r24,246
 	sbrc r25,7                   /* UZENET (0x80): row 18 */
@@ -1249,7 +1232,138 @@ ArcadeTitleDrawDiff:
 3:
 	st X,r24
 	ret
+.L_td_cp4:
+	ldi r24,4
+1:
+	lpm r25,Z+
+	st X+,r25
+	dec r24
+	brne 1b
+	ret
 	.size ArcadeTitleDrawDiff,.-ArcadeTitleDrawDiff
+
+	/* Pre-encoded VRAM tile codes (255=black, 224..249=A..Z, 210='2', 209='1'). */
+	.section .text.rodata.menu_box,"a",@progbits
+.L_dmo_menu:
+	.byte 255,255,255,225,224,226,234,255 /* "   BACK " */
+	.byte 255,255,255,240,244,232,243,255 /* "   QUIT " */
+.L_dmo_peer:
+	.byte 255,239,235,224,248,228,241,255,210,255,240,244,232,243,255 /* " PLAYER 2 QUIT " */
+	.byte 255,255,239,241,228,242,242,255,242,243,224,241,243,255,255 /* "  PRESS START  " */
+.L_dmo_lost:
+	.byte 235,238,242,243                 /* "LOST" */
+
+	/* Zero-RAM-tile centered overlay box for BACK/QUIT menu & UzeNet peer notices.
+	 * Uses existing arcade_game_tiles A-Z/1-2/black/arrow + ram_tiles_restore! */
+	.section .text.DrawMenuOverlay,"ax",@progbits
+.global DrawMenuOverlay
+	.type DrawMenuOverlay,@function
+DrawMenuOverlay:
+	lds r18,arcade_menu
+	andi r18,0x0d
+	brne 1f
+	ret
+1:
+	push r15
+	push r16
+	push r17
+	push r28
+	push r29
+	lds r24,arcade_camera_y
+	lsr r24
+	lsr r24
+	lsr r24
+	subi r24,lo8(-10)
+	ldi r25,28
+	mul r24,r25
+	movw r28,r0
+	clr r1
+	subi r28,lo8(-(vram+6))
+	sbci r29,hi8(-(vram+6))
+	ldi r16,15                   /* peer notice width */
+	ldi r30,lo8(.L_dmo_peer)
+	ldi r31,hi8(.L_dmo_peer)
+	sbrs r18,0
+	rjmp .L_dmo_go
+	adiw r28,4                   /* col 10 for menu */
+	ldi r16,8
+	ldi r30,lo8(.L_dmo_menu)
+	ldi r31,hi8(.L_dmo_menu)
+.L_dmo_go:
+	clr r15                      /* char index 0..29 */
+	ldi r17,2
+.L_dmo_row:
+	mov r21,r16
+.L_dmo_col:
+	lpm r20,Z+
+	sbrs r18,0
+	rjmp .L_dmo_peer_sub
+	ldi r24,1
+	sbrc r18,1
+	ldi r24,9
+	cp r15,r24
+	brne .L_dmo_stamp
+	ldi r20,254                  /* yellow arrow cursor */
+	rjmp .L_dmo_stamp
+.L_dmo_peer_sub:
+	mov r24,r15
+	cpi r24,8
+	brne 2f
+	lds r25,net_flags
+	sbrc r25,6                   /* NF_LOCALP2 -> remote peer is PLAYER 1 */
+	dec r20                      /* 210 ('2') -> 209 ('1') */
+	rjmp .L_dmo_stamp
+2:
+	sbrs r18,3                   /* PEER LOST? swap indices 10..13 -> "LOST" */
+	rjmp .L_dmo_stamp
+	subi r24,10
+	cpi r24,4
+	brsh .L_dmo_stamp
+	movw r26,r30
+	ldi r30,lo8(.L_dmo_lost)
+	ldi r31,hi8(.L_dmo_lost)
+	add r30,r24
+	adc r31,r1
+	lpm r20,Z
+	movw r30,r26
+.L_dmo_stamp:
+	ld r22,Y
+	sbrs r22,7
+	rjmp .L_dmo_st
+	lds r23,free_tile_index
+	cpi r23,63
+	brsh .L_dmo_next
+	ldi r24,3
+	mul r23,r24
+	inc r23
+	sts free_tile_index,r23
+	movw r26,r0
+	clr r1
+	subi r26,lo8(-(ram_tiles_restore))
+	sbci r27,hi8(-(ram_tiles_restore))
+	st X+,r28
+	st X+,r29
+	st X,r22
+.L_dmo_st:
+	st Y,r20
+.L_dmo_next:
+	adiw r28,1
+	inc r15
+	dec r21
+	brne .L_dmo_col
+	ldi r24,28
+	sub r24,r16
+	add r28,r24
+	adc r29,r1
+	dec r17
+	brne .L_dmo_row
+	pop r29
+	pop r28
+	pop r17
+	pop r16
+	pop r15
+	ret
+	.size DrawMenuOverlay,.-DrawMenuOverlay
 
 	/* Uzebox 32-byte block table EEPROM persistence (block ID 0x4444 = "DD").
 	 * Payload: +2..+4 = high_score[0..2], +5 = difficulty (0..3), +6 = XOR^0xA5. */
@@ -1416,6 +1530,23 @@ ArcadeEepromSave:
 	andi r22,254
 	jmp Actor
 
+.L_dt_slot_xy:
+	/* Load Y+2->r24, Y+3->r22; C=1 if draw_closed, else Z=1 if x==0 or y==0. */
+	lds r24,arcade_draw_closed
+	tst r24
+	brne 1f
+	ldd r24,Y+2
+	tst r24
+	breq 2f
+	ldd r22,Y+3
+	tst r22
+2:
+	clc
+	ret
+1:
+	sec
+	ret
+
 DrawTutorial:
 	push r12
 	push r13
@@ -1430,14 +1561,9 @@ DrawTutorial:
 	ldi r29,hi8(arcade_enemies+15)
 	ldi r17,3
 .L_dt_hose_loop:
-	lds r24,arcade_draw_closed
-	cpse r24,r1
+	rcall .L_dt_slot_xy
+	brcc .+2
 	rjmp .L_dt_done
-	ldd r24,Y+2
-	tst r24
-	breq .L_dt_hose_next
-	ldd r22,Y+3
-	tst r22
 	breq .L_dt_hose_next
 	ld r20,Y
 	cpi r20,50
@@ -1542,20 +1668,16 @@ DrawTutorial:
 	ldi r29,hi8(arcade_enemies+5)
 	ldi r17,0
 .L_dt_en_loop:
-	lds r24,arcade_draw_closed
-	cpse r24,r1
-	rjmp .L_dt_done
-	ldd r24,Y+2
-	tst r24
-	breq .L_dt_en_skip
-	ldd r22,Y+3
-	tst r22
+	rcall .L_dt_slot_xy
+	brcs .L_dt_done_j
 	breq .L_dt_en_skip
 	ld r20,Y
 	cpi r20,50
 	brne 0f
 .L_dt_en_skip:
 	rjmp .L_dt_en_next
+.L_dt_done_j:
+	rjmp .L_dt_done
 0:
 	ldd r19,Y+4                  /* fl: bit 1 = LEFT */
 	ldi r18,128
@@ -1591,37 +1713,32 @@ DrawTutorial:
 	cpi r20,35
 	brne .L_dt_pk_walk
 	ldi r20,81
-	sbrs r19,1
-	ldi r20,85
-	rjmp .L_dt_en_draw
+	rjmp .L_dt_en_face
 .L_dt_pk_walk:
 	andi r20,1
-	ldi r18,79
-	sbrs r19,1
-	ldi r18,83
-	add r20,r18
-	rjmp .L_dt_en_draw
+	subi r20,lo8(-79)
+	rjmp .L_dt_en_face
 .L_dt_en_fygar:
 	cpi r20,39
 	brne .L_dt_fy_chk_flash
 	ldi r20,92
-	sbrs r19,1
-	ldi r20,97
-	rjmp .L_dt_en_draw
+	rjmp .L_dt_en_face
 .L_dt_fy_chk_flash:
 	ldd r18,Y+1
 	cpi r18,12
 	brne .L_dt_fy_walk
 	ldi r20,91
-	sbrs r19,1
-	ldi r20,96
-	rjmp .L_dt_en_draw
+	rjmp .L_dt_en_face
 .L_dt_fy_walk:
 	andi r20,1
-	ldi r18,89
-	sbrs r19,1
-	ldi r18,94
-	add r20,r18
+	subi r20,lo8(-89)
+.L_dt_en_face:
+	sbrc r19,1
+	rjmp .L_dt_en_draw
+	subi r20,lo8(-4)             /* Pooka R = L + 4; Fygar R = L + 5 */
+	tst r17
+	breq .L_dt_en_draw
+	inc r20
 .L_dt_en_draw:
 	rcall .L_dt_actor_even
 .L_dt_en_next:
@@ -1635,14 +1752,8 @@ DrawTutorial:
 	ldi r29,hi8(arcade_enemies+30)
 	ldi r17,3
 .L_dt_fl_loop:
-	lds r24,arcade_draw_closed
-	cpse r24,r1
-	rjmp .L_dt_done
-	ldd r24,Y+2
-	tst r24
-	breq .L_dt_fl_next
-	ldd r22,Y+3
-	tst r22
+	rcall .L_dt_slot_xy
+	brcs .L_dt_done_j
 	breq .L_dt_fl_next
 	ld r20,Y
 	subi r20,44
@@ -1657,14 +1768,9 @@ DrawTutorial:
 	/* 5. Score popups & namco logo slots 9..13 (Y already == arcade_enemies+45). */
 	ldi r17,5
 .L_dt_sc_loop:
-	lds r24,arcade_draw_closed
-	cpse r24,r1
+	rcall .L_dt_slot_xy
+	brcc .+2
 	rjmp .L_dt_done
-	ldd r24,Y+2
-	tst r24
-	breq .L_dt_sc_skip
-	ldd r22,Y+3
-	tst r22
 	brne 0f
 .L_dt_sc_skip:
 	rjmp .L_dt_sc_next
@@ -1734,8 +1840,9 @@ DrawTutorial:
 3:
 	/* In FRONT_ENTRANCE rows >= 14 (wy >= 112), blit namco against arcade_entrance_bot_tiles
 	 * so it composites cleanly over Pooka's full-size cartoon tiles as it falls past. */
-	lds r19,arcade_intro
-	sbrs r19,4
+	clr r19
+	lds r18,arcade_intro
+	sbrs r18,4
 	rjmp 4f
 	tst r23
 	brne 4f
@@ -1743,14 +1850,15 @@ DrawTutorial:
 	brlo 4f
 	ldi r19,hi8(arcade_entrance_bot_tiles)
 	sts tile_table_hi,r19
-	ldi r18,64
-	rcall TileSprite
-	ldi r19,hi8(arcade_title_tiles)
-	sts tile_table_hi,r19
-	rjmp .L_dt_sc_qnext
 4:
 	ldi r18,64
+	push r19
 	rcall TileSprite
+	pop r19
+	tst r19
+	breq .L_dt_sc_qnext
+	ldi r19,hi8(arcade_title_tiles)
+	sts tile_table_hi,r19
 .L_dt_sc_qnext:
 	inc r16
 	cpi r16,4

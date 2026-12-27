@@ -16,11 +16,8 @@ Actor:
     ret
 1:
     /* Eligibility for fused 16x16 even-offset (including aligned!) path:
-     * 0 <= x <= 208, even (dx,dy), bank 0 no Y-flip, not P2 color-remapped,
+     * 0 <= x <= 208, even (dx,dy), bank 0 no Y-flip (including P2 recolor!),
      * worldY in [max(camera_y,16) .. min(272, camera_y+184)], all 4 tiles != 255. */
-    lds r18,arcade_coop
-    sbrc r18,3
-    rjmp .L_actor_quad
     tst r25
     brne .L_actor_quad
     cpi r24,209
@@ -165,7 +162,10 @@ Actor:
     push r17
     push r28
     push r29
-    mov r8,r21                   /* flip */
+    lds r25,arcade_coop
+    sbrc r25,3
+    ori r21,2
+    mov r8,r21                   /* bit 0 = flip, bit 1 = P2 color remap */
     mov r9,r26                   /* t2 */
     mov r10,r27                  /* t3 */
     mov r25,r24
@@ -198,13 +198,7 @@ Actor:
     /* Cell-row 0: dest_y0 = dy, num_rows = 8 - dy */
     rcall .L_a16_guard
     brcs .L_a16_done
-    mov r4,r7
-    lsl r4
-    lsl r4                       /* dest_y0 * 4 */
-    ldi r24,8
-    sub r24,r7
-    mov r5,r24                   /* num_rows = 8 - dy */
-    rcall .L_a16_band
+    rcall .L_a16_band_dy
     /* Cell-row 1: vram_row0 + 28 */
     subi r16,lo8(-VRAM_TILES_H)
     sbci r17,hi8(-VRAM_TILES_H)
@@ -220,13 +214,7 @@ Actor:
     mov r18,r9                   /* t2 */
     mov r19,r10                  /* t3 */
     rcall .L_a16_load_pair
-    mov r4,r7
-    lsl r4
-    lsl r4
-    ldi r24,8
-    sub r24,r7
-    mov r5,r24
-    rcall .L_a16_band
+    rcall .L_a16_band_dy
     /* Cell-row 2 (only if dy != 0): vram_row0 + 56 */
     tst r7
     breq .L_a16_done
@@ -255,6 +243,15 @@ Actor:
     pop r5
     pop r4
     ret
+
+.L_a16_band_dy:
+    mov r4,r7
+    lsl r4
+    lsl r4                       /* dest_y0 * 4 */
+    ldi r24,8
+    sub r24,r7
+    mov r5,r24                   /* num_rows = 8 - dy */
+    rjmp .L_a16_band
 
 /* Convert r18 (left tile), r19 (right tile) -> r12:r13 (srcL), r14:r15 (srcR). */
 .L_a16_load_pair:
@@ -365,42 +362,29 @@ Actor:
     ret
 1:
     mov r19,r5                   /* rows remaining */
-    tst r8
-    brne .L_a16_scan_flip_init
     ldi r20,4
-    sub r20,r21                  /* fwd gap = 4 - w */
-.L_a16_scan_fwd_row:
-    movw r26,r30                 /* save start of this row */
-    mov r18,r21
-.L_a16_scan_fwd_col:
-    lpm r23,Z+
-    cpi r23,0xFF
-    brne .L_a16_alloc_row
-    dec r18
-    brne .L_a16_scan_fwd_col
-    add r30,r20
-    adc r31,r1
-    dec r19
-    brne .L_a16_scan_fwd_row
-    ret
-
-.L_a16_scan_flip_init:
-    ldi r20,4
+    sbrs r8,0
+    rjmp 2f
     add r20,r21                  /* flip gap = 4 + w */
-.L_a16_scan_flip_row:
+    rjmp 3f
+2:
+    sub r20,r21                  /* fwd gap = 4 - w */
+3:
+.L_a16_scan_row:
     movw r26,r30                 /* save start of this row */
     mov r18,r21
-.L_a16_scan_flip_col:
-    lpm r23,Z
-    sbiw r30,1
+.L_a16_scan_col:
+    lpm r23,Z+
+    sbrc r8,0
+    sbiw r30,2
     cpi r23,0xFF
     brne .L_a16_alloc_row
     dec r18
-    brne .L_a16_scan_flip_col
+    brne .L_a16_scan_col
     add r30,r20
     adc r31,r1
     dec r19
-    brne .L_a16_scan_flip_row
+    brne .L_a16_scan_row
     ret
 
 .L_a16_alloc_row:
@@ -428,51 +412,44 @@ Actor:
     movw r30,r28                 /* row_start */
     mov r22,r11                  /* dest_col */
     mov r19,r23                  /* remaining rows */
-    /* Compute X = ram_tiles + ram_idx*32 + dest_y*4 + (r5 - r19)*4 + dest_col */
-    ldi r25,32
-    mul r24,r25
-    movw r26,r0
-    clr r1
     mov r20,r5
     sub r20,r19
     lsl r20
     lsl r20
-    add r20,r4
-    add r20,r22
-    add r26,r20
-    adc r27,r1
-    subi r26,lo8(-(ram_tiles))
-    sbci r27,hi8(-(ram_tiles))
-    rjmp .L_a16_blit_go
+    rjmp .L_a16_ram_ptr
 
 .L_a16_have_ram:
     cpi r24,SPRITE_RAM_TILES_COUNT
     brlo 2f
     ret
 2:
-    /* X = ram_tiles + ram_idx*32 + dest_y*4 + dest_col */
+    clr r20
+    mov r19,r5                   /* num_rows */
+.L_a16_ram_ptr:
+    /* X = ram_tiles + ram_idx*32 + dest_y*4 + r20 + dest_col */
     ldi r25,32
     mul r24,r25
     movw r26,r0
     clr r1
-    mov r20,r4
+    add r20,r4
     add r20,r22
     add r26,r20
     adc r27,r1
     subi r26,lo8(-(ram_tiles))
     sbci r27,hi8(-(ram_tiles))
-    mov r19,r5                   /* num_rows */
 .L_a16_blit_go:
     ldi r20,4
     sub r20,r21                  /* dest row gap = 4 - w */
-    tst r8
-    brne .L_a16_blit_flip
+    sbrc r8,0
+    rjmp .L_a16_blit_flip
 .L_a16_fwd_row:
     mov r18,r21
 .L_a16_fwd_col:
     lpm r24,Z+
     cpi r24,225
     brsh .L_a16_fwd_spec
+    sbrc r8,1
+    rcall .L_a16_p2_solid
     st X+,r24
     dec r18
     brne .L_a16_fwd_col
@@ -480,6 +457,8 @@ Actor:
 .L_a16_fwd_spec:
     cpi r24,0xFF
     breq .L_a16_fwd_tr
+    sbrc r8,1
+    rcall .L_a16_p2_part
     movw r28,r30
     call BlitMergePartialCode
     movw r30,r28
@@ -516,6 +495,8 @@ Actor:
     mov r30,r24
     ldi r31,hi8(BlitCodeFlipTable)
     lpm r24,Z
+    sbrc r8,1
+    rcall .L_a16_p2_solid
     st X+,r24
     dec r18
     brne .L_a16_flip_reload
@@ -527,6 +508,8 @@ Actor:
     mov r30,r24
     ldi r31,hi8(BlitCodeFlipTable)
     lpm r24,Z
+    sbrc r8,1
+    rcall .L_a16_p2_part
     call BlitMergePartialCode
     dec r18
     brne .L_a16_flip_reload
@@ -543,5 +526,47 @@ Actor:
     adc r27,r1
     dec r19
     brne .L_a16_flip_row
+    ret
+
+/* Compact P2 tunic recolor helpers (1->4, 2->5); preserve Z, Y, X, r18..r21, r25. */
+.L_a16_p2_solid:
+    movw r22,r30
+    mov r0,r25
+    mov r30,r24
+    ldi r31,hi8(PaletteExtendedToStandardTable)
+    lpm r24,Z
+    mov r25,r24
+    andi r25,0x0F
+    dec r25
+    cpi r25,2
+    brsh 1f
+    subi r24,lo8(-3)
+1:
+    mov r25,r24
+    andi r25,0xF0
+    subi r25,0x10
+    cpi r25,0x20
+    brsh 2f
+    subi r24,lo8(-0x30)
+2:
+    mov r30,r24
+    ldi r31,hi8(PaletteStandardToExtendedTable)
+    lpm r24,Z
+    mov r25,r0
+    movw r30,r22
+    ret
+.L_a16_p2_part:
+    mov r0,r25
+    mov r25,r24
+    subi r25,226
+    cpi r25,2
+    brlo 3f
+    subi r25,15
+    cpi r25,2
+    brsh 4f
+3:
+    subi r24,lo8(-3)
+4:
+    mov r25,r0
     ret
 .size Actor,.-Actor

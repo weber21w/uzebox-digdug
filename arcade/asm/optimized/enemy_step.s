@@ -458,15 +458,11 @@ ArcadeEnemyStep:
 	add r16,r10
 	adc r17,r11
 	movw r24,r16
-	rcall Read
-	rcall Open
-	tst r24
+	rcall .L_es_open
 	breq .L264
 	movw r24,r16
 	adiw r24,1
-	rcall Read
-	rcall Open
-	tst r24
+	rcall .L_es_open
 	breq .L264
 	dec r12
 	cpse r12,__zero_reg__
@@ -649,5 +645,10 @@ ArcadeEnemyStep:
 	ldi r31,hi8(arcade_game_state+37)
 	add r30,r13
 	adc r31,r1
+	ret
+.L_es_open:
+	rcall Read
+	rcall Open
+	tst r24
 	ret
 	.size	ArcadeEnemyStep, .-ArcadeEnemyStep

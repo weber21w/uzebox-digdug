@@ -10,22 +10,24 @@ Copy only [`dist/DIGDUG.UZE`](dist/DIGDUG.UZE) (`62,688` bytes) to the SD card. 
 
 | Metric | Value |
 | --- | --- |
-| Program Flash | `61,408 / 61,440 B` (`32 B` free below bootloader) |
-| Static SRAM | `3,996 / 4,096 B` (`87 B` peak observed stack, `13 B` untouched gap) |
+| Program Flash | `61,432 / 61,440 B` (`8 B` free below bootloader) |
+| Static SRAM | `3,998 / 4,096 B` (`87 B` peak observed stack, `11 B` untouched gap) |
 | RAM Tiles | `63` (full Mode 13 budget retained) |
 | Audio + UART Mixer | 3-voice Namco WSG + half-duplex 57,600-baud UART in `225` HSYNC cycles (`1820` cycles/scanline exact) |
 | Hardware Requirements | 128 KiB SPI RAM (`spiram=2`), ESP8266 (`esp8266=default`) for UzeNet |
-| UzeNet Room ROM ID | `DIGDUG82` (UART-v4 binary lockstep, PA7 open-drain flow control) |
-| Program CRC-32 | `0xd55139f5` |
+| UzeNet Room ROM ID | `DIGDUG82` (UART-v4 binary lockstep, PA7 open-drain flow control, compat `0x02`, auto-delay max `8`) |
+| Program CRC-32 | `0xf978aeb3` (`DIGDUG.UZE` SHA-256 `628755679a618ab974228dc909af6bf032ea9ef9249d0e90f907aba6429bbe0a`) |
 
 ## Features
 
 - **1P Arcade Parity**: Verified across `5,522 / 5,522` native gameplay ticks (`0` mismatches) against MAME `digdug` (Namco rev 2), including progressive half-tile dirt carving, 4-stage enemy inflation, Fygar flames, rock drops, bonus vegetables, attract demo, and zero-DC anti-aliased Namco WSG audio.
 - **1-Frame Latency Fix**: Controller sampling runs immediately before `ArcadeFrame` inside the private Mode 13 kernel, removing the stock Uzebox 1-frame input delay.
 - **Title Menu (`LOCAL 1P` / `LOCAL 2P` / `UZENET`)**:
+  - Pressing Start/Select/A/B during the attract entrance, tutorial, or demo returns cleanly to the Title menu so you can pick any mode.
   - **LOCAL 1P**: Classic 1-player arcade mode (pressing Start immediately launches 1P).
-  - **LOCAL 2P**: Simultaneous 2-player co-op sharing one viewport/camera, independent digging & pumping, double-pumping enemies, teammate-lethal falling rocks, and shared-life team-wipe respawn (if either player clears the round, both return next round).
-  - **UZENET**: 2-player online lockstep over real hardware ESP8266 or the [UzeNet web emulator](https://uzenet.us/try/?rom=DIGDUG82) using UzeNet UART-v4 (`57,600` baud, PA7 open-drain flow control, `0x7e`/`0x7d` HDLC framing, CRC-8/ATM `0x07`, warm `UM_CANCEL` session reuse, PD3 hard reset on fault, and `IsRunningInEmulator() >= 2` guard against emulator-driven netplay conflicts).
+  - **LOCAL 2P**: Simultaneous 2-player co-op sharing one viewport/camera, fused 16×16 fast P2 color-remapped blitting (`10+` scanlines VBlank headroom), independent digging & pumping, double-pumping enemies, teammate-lethal falling rocks, and shared-life team-wipe respawn (if either player clears the round, both return next round).
+  - **UZENET**: Full-speed 60 FPS 2-player online lockstep over real hardware ESP8266 or the [UzeNet web emulator](https://uzenet.us/try/?rom=DIGDUG82) using UzeNet UART-v4 (`57,600` baud, continuous `WaitVsync` RX drain + lock-free PA7 flow control, `0x7e`/`0x7d` HDLC framing, CRC-8/ATM `0x07`, `UM_AUTO_DELAY` up to `8` frames, graceful `UE_END` quit notices showing `PLAYER 1/2 QUIT` or `PLAYER 1/2 LOST`, warm `UM_CANCEL` session reuse, PD3 hard reset on fault, and `IsRunningInEmulator() >= 2` guard showing `EMU NET`).
+- **In-Game Menu (`BACK` / `QUIT`)**: Pressing `Start` or `Select` during gameplay opens a centered `BACK` / `QUIT` overlay (pauses Local 1P/2P; keeps UzeNet lockstep running with neutral input while open, and notifies your partner cleanly when quitting).
 
 ## Controls
 
@@ -34,8 +36,9 @@ Copy only [`dist/DIGDUG.UZE`](dist/DIGDUG.UZE) (`62,688` bytes) to the SD card. 
 | Move / Dig | D-Pad | Arrow Keys |
 | Pump / Harpoon | `A` or `B` | `S` or `A` |
 | Start / Confirm | `Start` | `Enter` |
-| Cancel UzeNet Matchmaking | `B` | `A` |
-| Leave Active UzeNet Match | `Start + Select` | `Enter + Tab` |
+| In-Game Menu (`BACK` / `QUIT`) | `Start` or `Select` | `Enter` or `Tab` |
+| Return from Attract to Title | `Start` / `Select` / `A` / `B` | `Enter` / `Tab` / `S` / `A` |
+| Cancel UzeNet Matchmaking | `B` or `Select` | `A` or `Tab` |
 
 ## Building from Source
 

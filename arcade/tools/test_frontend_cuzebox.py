@@ -35,6 +35,9 @@ with launch(args.emulator,rom,args.elf) as s:
     def start():
         s.run_to('ArcadeFrame');s.write('joypad1_status_lo',[8,0]);s.write('arcade_old_pad',[0,0]);s.step_out();s.frames(16)
         assert s.memory('arcade_intro')==[1] and s.memory('arcade_life',4)[2]==2 and state()[7]==1
+    def start_to_title():
+        s.run_to('ArcadeFrame');s.write('joypad1_status_lo',[8,0]);s.write('arcade_old_pad',[0,0]);s.step_out();s.frames(16)
+        assert (s.memory('arcade_intro')[0]&128) and s.memory('arcade_load_state')==[0]
 
     prepare();s.write('arcade_load_state',[4]);s.step_out();s.frames(8)
     assert s.memory('arcade_intro')[0]&128 and s.memory('arcade_camera_y')==[8]
@@ -59,6 +62,7 @@ with launch(args.emulator,rom,args.elf) as s:
             ticks+=1;health()
         capture(f'demo-{alternate}');assert bank()==s.symbols['arcade_game_tiles']
         assert state()[9:11]==[0,0]
+        start_to_title()
         start()
     prepare();s.write('arcade_intro',[130]);s.write('arcade_load_state',[5]);s.step_out()
     cycle_fields=0

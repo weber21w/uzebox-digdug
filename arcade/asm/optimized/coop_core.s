@@ -195,26 +195,33 @@ CoopUntetherSlot:
 .L_cu_one:
 	mov r19,r24
 	andi r19,15
-	sbrs r24,7
-	rjmp .L_cu_chk
 	lds r20,arcade_coop
-	sbrs r20,0
+	sbrc r20,0                   /* in 2P, always require matching hook slot */
+	rjmp .L_cu_chk
+	sbrc r24,7
 	jmp ArcadeHarpoonClearCable  /* 1P mode: unconditional cable clear */
+	sbrc r24,5
+	rjmp .L_cu_tether_only       /* 1P mode: unconditional H_TETHER clear (timer==13) */
 .L_cu_chk:
 	lds r18,arcade_game_state+18
-	mov r25,r18
-	swap r25
-	andi r25,15
-	cp r25,r19
+	swap r18
+	andi r18,15
+	cp r18,r19
 	brne 2f
 	sbrc r24,7
 	jmp ArcadeHarpoonClearCable
-	andi r18,0x0F
-	sts arcade_game_state+18,r18
+	sbrc r24,5
+	rjmp .L_cu_tether_only
+	sbrc r24,6                   /* crushed enemy (enemy_update) also resets H_TIMER */
+	sts arcade_game_state+20,r1
+	lds r18,arcade_game_state+5
+	andi r18,0xF7
+	sts arcade_game_state+5,r18
+	call ArcadeHarpoonClearCable
+.L_cu_tether_only:
 	lds r18,arcade_game_state+23
 	andi r18,0xFD
 	sts arcade_game_state+23,r18
-	jmp ArcadeHarpoonReset
 2:
 	ret
 	.size CoopUntetherSlot,.-CoopUntetherSlot
@@ -383,25 +390,30 @@ CoopNearestPlayer:
 	rjmp .L_cnp_p2
 	sbrc r18,2
 	rjmp .L_cnp_p1
-	lds r18,arcade_game_state+0
-	lds r19,arcade_game_state+1
+	ldi r30,lo8(arcade_game_state)
+	ldi r31,hi8(arcade_game_state)
 	rcall .L_cnp_dist
 	movw r20,r18
-	lds r18,arcade_p2_state+0
-	lds r19,arcade_p2_state+1
+	ldi r30,lo8(arcade_p2_state)
+	ldi r31,hi8(arcade_p2_state)
 	rcall .L_cnp_dist
 	cp r18,r20
 	cpc r19,r21
-	brlo .L_cnp_p2
+	brlo .L_cnp_load             /* Z is already arcade_p2_state! */
 .L_cnp_p1:
-	lds r24,arcade_game_state+0
-	lds r22,arcade_game_state+1
-	ret
+	ldi r30,lo8(arcade_game_state)
+	ldi r31,hi8(arcade_game_state)
+	rjmp .L_cnp_load
 .L_cnp_p2:
-	lds r24,arcade_p2_state+0
-	lds r22,arcade_p2_state+1
+	ldi r30,lo8(arcade_p2_state)
+	ldi r31,hi8(arcade_p2_state)
+.L_cnp_load:
+	ld r24,Z
+	ldd r22,Z+1
 	ret
 .L_cnp_dist:
+	ld r18,Z
+	ldd r19,Z+1
 	sub r18,r24
 	brcc 1f
 	neg r18

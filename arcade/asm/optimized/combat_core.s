@@ -254,6 +254,14 @@ ArcadeHarpoonCoordinate:
 .L_hc_zero:
 	clr r24
 	ret
+.L_hc_tip_y:
+	ldi r22,1
+	rjmp .L_hc_tip
+.L_hc_tip_x:
+	clr r22
+.L_hc_tip:
+	ldi r24,2
+	rjmp ArcadeHarpoonCoordinate
 	.size ArcadeHarpoonCoordinate,.-ArcadeHarpoonCoordinate
 
 	.section .text.ArcadeHarpoonDirt,"ax",@progbits
@@ -270,13 +278,9 @@ ArcadeHarpoonDirt:
 	lsr r15
 	ldi r24,7
 	and r15,r24                  /* direction */
-	ldi r24,2
-	ldi r22,1
-	rcall ArcadeHarpoonCoordinate
+	rcall .L_hc_tip_y
 	mov r28,r24                  /* y */
-	ldi r24,2
-	clr r22
-	rcall ArcadeHarpoonCoordinate /* x */
+	rcall .L_hc_tip_x            /* x */
 	subi r24,17
 	lsr r24
 	lsr r24
@@ -493,18 +497,10 @@ ArcadePumpAdvance:
 	brlo 1f
 	rjmp .L_pa_ret
 1:
-	ldi r24,11
-	mul r16,r24
-	movw r28,r0
-	clr r1
-	subi r28,lo8(-(arcade_enemies))
-	sbci r29,hi8(-(arcade_enemies))
-	rcall ArcadeDifficultyStep
-	ldi r30,lo8(arcade_deflate_times-1)
-	ldi r31,hi8(arcade_deflate_times-1)
-	add r30,r24
-	adc r31,r1
-	lpm r24,Z
+	mov r24,r16
+	rcall .L_cb_enemy_z
+	movw r28,r30
+	rcall .L_cb_deflate_time
 	ldi r26,lo8(arcade_inflate)
 	ldi r27,hi8(arcade_inflate)
 	add r26,r16
@@ -659,13 +655,15 @@ ArcadePumpAdvance:
 	.global ArcadeCombatPlayer
 	.type ArcadeCombatPlayer,@function
 ArcadeCombatPlayer:
-	lds r25,arcade_game_state+5
+	ldi r30,lo8(arcade_game_state)
+	ldi r31,hi8(arcade_game_state)
+	ldd r25,Z+5
 	sbrc r25,3
 	ret
-	lds r25,arcade_game_state+24
+	ldd r25,Z+24
 	sbrc r25,0
 	ret
-	lds r25,arcade_game_state+23
+	ldd r25,Z+23
 	sbrc r25,1
 	rjmp 1f
 	call ArcadePlayerFrame
@@ -680,23 +678,23 @@ ArcadeCombatPlayer:
 	breq 3f
 2:
 	ldi r25,1
-	sts arcade_game_state+21,r25
+	std Z+21,r25
 	ret
 3:
-	lds r22,arcade_game_state+21
+	ldd r22,Z+21
 	mov r18,r22
 	andi r18,15
 	breq 4f
 	dec r22
-	sts arcade_game_state+21,r22
+	std Z+21,r22
 	ret
 4:
 	andi r25,0xF5
-	sts arcade_game_state+23,r25
-	sts arcade_game_state+22,r1
-	lds r25,arcade_game_state+53
+	std Z+23,r25
+	std Z+22,r1
+	ldd r25,Z+53
 	andi r25,0xF7
-	sts arcade_game_state+53,r25
+	std Z+53,r25
 	jmp ArcadePlayerFrame
 	.size ArcadeCombatPlayer,.-ArcadeCombatPlayer
 
@@ -705,12 +703,12 @@ ArcadeCombatPlayer:
 	.type ArcadeHarpoonFrame,@function
 ArcadeHarpoonFrame:
 	/* Fast 0-push early checks for the common idle/tethered/dead states! */
-	lds r18,arcade_game_state+5
-	sbrs r18,7
-	rjmp 1f
-	rjmp ArcadeHarpoonReset
-1:
-	lds r25,arcade_game_state+23
+	ldi r30,lo8(arcade_game_state)
+	ldi r31,hi8(arcade_game_state)
+	ldd r18,Z+5
+	sbrc r18,7
+	rjmp .L_hf_reset
+	ldd r25,Z+23
 	sbrs r25,1
 	rjmp .L_hf_not_tether
 	sbrc r25,4
@@ -720,13 +718,13 @@ ArcadeHarpoonFrame:
 	andi r25,0xFB
 	sbrs r24,5
 	ori r25,8
-	sts arcade_game_state+23,r25
-	sts arcade_game_state+22,r1
+	std Z+23,r25
+	std Z+22,r1
 	ret
 2:
-	lds r18,arcade_game_state+22
+	ldd r18,Z+22
 	inc r18
-	sts arcade_game_state+22,r18
+	std Z+22,r18
 	andi r18,31
 	cpi r18,9
 	brlo 3f
@@ -736,21 +734,21 @@ ArcadeHarpoonFrame:
 	brlo 5f
 	cpi r18,31
 	brne 6f
-	sts arcade_game_state+22,r1
+	std Z+22,r1
 6:
 	sbrs r24,5
 	ret
 	andi r25,0xF7
-	sts arcade_game_state+23,r25
+	std Z+23,r25
 5:
 	ret
 3:
 	andi r25,0xFB
-	sts arcade_game_state+23,r25
+	std Z+23,r25
 	ret
 4:
 	ori r25,4
-	sts arcade_game_state+23,r25
+	std Z+23,r25
 	rjmp ArcadePumpAdvance
 .L_hf_not_tether:
 	sbrc r18,3
@@ -758,62 +756,53 @@ ArcadeHarpoonFrame:
 	sbrc r24,4
 	ret
 	ori r18,8
-	sts arcade_game_state+5,r18
+	std Z+5,r18
 	ldi r24,50
 	lds r18,arcade_intro
 	sbrc r18,6                   /* FRONT_DEMO: CPU0 $0DD6 uses 0x36 (54) harpoon timer */
 	ldi r24,54
-	sts arcade_game_state+20,r24
-	lds r24,arcade_game_state+2
+	std Z+20,r24
+	ldd r24,Z+2
 	swap r24
 	lsl r24
 	andi r24,0xE0
 	andi r25,31
 	or r25,r24
-	sts arcade_game_state+23,r25
-	lds r24,arcade_game_state+53
+	std Z+23,r25
+	ldd r24,Z+53
 	ori r24,8
-	sts arcade_game_state+53,r24
-	lds r24,arcade_game_state+18
+	std Z+53,r24
+	ldd r24,Z+18
 	andi r24,15
-	sts arcade_game_state+18,r24
-	lds r24,arcade_game_state+17
+	std Z+18,r24
+	ldd r24,Z+17
 	ori r24,8
-	sts arcade_game_state+17,r24
+	std Z+17,r24
 	ret
 .L_hf_flying:
-	lds r24,arcade_game_state+20
+	ldd r24,Z+20
 	cpi r24,51
 	brlo 7f
 	dec r24
-	sts arcade_game_state+20,r24
+	std Z+20,r24
 	ret
 7:
 	cpi r24,6
-	brsh 8f
-	rjmp ArcadeHarpoonReset
-8:
-	ldi r24,2
-	ldi r22,1
-	rcall ArcadeHarpoonCoordinate
+	brlo .L_hf_reset
+	rcall .L_hc_tip_y
 	cpi r24,8
-	brsh 9f
-	rjmp ArcadeHarpoonReset
-9:
+	brlo .L_hf_reset
 	rcall ArcadeHarpoonDirt
 	tst r24
-	brne 10f
-	rjmp ArcadeHarpoonReset
-10:
+	breq .L_hf_reset
 	lds r24,arcade_game_state+23
 	andi r24,0xEF
 	sts arcade_game_state+23,r24
 	rcall .L_hf_cable_step
-	ldi r24,2
-	ldi r22,1
-	rcall ArcadeHarpoonCoordinate
+	rcall .L_hc_tip_y
 	cpi r24,242
 	brlo 11f
+.L_hf_reset:
 	rjmp ArcadeHarpoonReset
 11:
 	/* Only push registers when actually scanning enemies for a flying harpoon! */
@@ -824,9 +813,7 @@ ArcadeHarpoonFrame:
 	push r28
 	push r29
 	mov r15,r24                  /* tip y */
-	ldi r24,2
-	clr r22
-	rcall ArcadeHarpoonCoordinate
+	rcall .L_hc_tip_x
 	mov r17,r24                  /* tip x (constant across enemy scan!) */
 	lds r16,arcade_game_state+23
 	swap r16
@@ -909,12 +896,7 @@ ArcadeHarpoonFrame:
 ArcadeEnemyInflationSprite:
 	mov r22,r24
 	inc r22                      /* slot_1based for CoopUntetherSlot cable clear */
-	ldi r18,11
-	mul r24,r18
-	movw r30,r0
-	clr r1
-	subi r30,lo8(-(arcade_enemies))
-	sbci r31,hi8(-(arcade_enemies))
+	rcall .L_cb_enemy_z
 	ldd r24,Z+5
 	sbrc r24,0
 	ret
@@ -991,12 +973,7 @@ ArcadeEnemyInflationSprite:
 	.type ArcadeEnemyDeflate,@function
 ArcadeEnemyDeflate:
 	/* Zero pushes! Fast exit when enemy is not inflated. */
-	ldi r18,11
-	mul r24,r18
-	movw r30,r0
-	clr r1
-	subi r30,lo8(-(arcade_enemies))
-	sbci r31,hi8(-(arcade_enemies))
+	rcall .L_cb_enemy_z
 	ldd r19,Z+5
 	sbrc r19,4
 	ret
@@ -1039,21 +1016,16 @@ ArcadeEnemyDeflate:
 	andi r18,0xBB
 	ori r18,4
 	sts arcade_fruit+4,r18
-	inc r24
+	subi r24,lo8(-33)            /* (slot + 1) | 0x20: timer==13 tether-only clear */
 	jmp CoopUntetherSlot
 1:
 	tst r21
 	brne .L_ed_ret
 	/* timer == 0: reload deflate time (ArcadeDifficultyStep touches only r24!). */
 	mov r22,r24                  /* save slot */
-	rcall ArcadeDifficultyStep
 	push r30
 	push r31
-	ldi r30,lo8(arcade_deflate_times-1)
-	ldi r31,hi8(arcade_deflate_times-1)
-	add r30,r24
-	adc r31,r1
-	lpm r24,Z
+	rcall .L_cb_deflate_time
 	pop r31
 	pop r30
 	st X,r24
@@ -1092,5 +1064,21 @@ ArcadeEnemyDeflate:
 	andi r24,0xBB
 	sts arcade_fruit+4,r24
 .L_ed_ret:
+	ret
+.L_cb_enemy_z:
+	ldi r18,11
+	mul r24,r18
+	movw r30,r0
+	clr r1
+	subi r30,lo8(-(arcade_enemies))
+	sbci r31,hi8(-(arcade_enemies))
+	ret
+.L_cb_deflate_time:
+	rcall ArcadeDifficultyStep
+	ldi r30,lo8(arcade_deflate_times-1)
+	ldi r31,hi8(arcade_deflate_times-1)
+	add r30,r24
+	adc r31,r1
+	lpm r24,Z
 	ret
 	.size ArcadeEnemyDeflate,.-ArcadeEnemyDeflate

@@ -5,14 +5,16 @@
 	.global ArcadeProgressRespawn
 	.type ArcadeProgressRespawn,@function
 ArcadeProgressRespawn:
-	lds r24,arcade_progress+0
+	ldi r30,lo8(arcade_progress)
+	ldi r31,hi8(arcade_progress)
+	ld r24,Z
 	andi r24,0x87                /* P_BONUS_FIRST|P_BONUS_SECOND|P_DIRT_HALF|P_ISOLATED */
-	sts arcade_progress+0,r24
-	sts arcade_progress+1,r1
+	st Z+,r24
+	st Z+,r1
 	ldi r24,104
-	sts arcade_progress+2,r24
+	st Z+,r24
 	ldi r24,16
-	sts arcade_progress+3,r24
+	st Z,r24
 	sts arcade_game_state+36,r1
 	ret
 	.size ArcadeProgressRespawn,.-ArcadeProgressRespawn
@@ -30,12 +32,8 @@ ArcadeProgressInit:
 	.type ArcadeBonusFrame,@function
 ArcadeBonusFrame:
 	/* 0 pushes! */
-	lds r20,arcade_progress+0
-	sbrc r20,7
-	ret
-	lds r24,arcade_life+3
-	sbrc r24,7
-	ret
+	rcall .L_prog_iso
+	brcs 3f
 	rcall ArcadeScore
 	/* if (score >= 90000 = 0x015F90) return */
 	cpi r22,0x90
@@ -115,11 +113,8 @@ ArcadeDirtScore:
 	.global ArcadeRoundTimers
 	.type ArcadeRoundTimers,@function
 ArcadeRoundTimers:
-	lds r24,arcade_progress+0
-	sbrc r24,7
-	ret
-	lds r24,arcade_life+3
-	sbrc r24,7
+	rcall .L_prog_iso
+	brcc .+2
 	ret
 	push r28
 	push r29
@@ -160,17 +155,7 @@ ArcadeRoundTimers:
 	lds r18,arcade_life+3
 	sbrc r18,4
 	rjmp 7f
-	ldi r30,lo8(arcade_enemies)
-	ldi r31,hi8(arcade_enemies)
-	ldi r24,8
-	clr r19                      /* active */
-5:
-	ldd r20,Z+2
-	sbrs r20,7
-	inc r19
-	adiw r30,11
-	dec r24
-	brne 5b
+	rcall .L_prog_cnt_act
 	tst r19
 	breq 7f
 	lds r25,arcade_game_state+7  /* round */
@@ -204,47 +189,32 @@ ArcadeRoundTimers:
 	.global ArcadeEscapeFrame
 	.type ArcadeEscapeFrame,@function
 ArcadeEscapeFrame:
-	lds r24,arcade_progress+0
-	sbrc r24,7
-	ret
-	lds r25,arcade_life+3
-	sbrc r25,7
+	rcall .L_prog_iso
+	brcc .+2
 	ret
 	sbrc r24,4                   /* P_EXIT_OPEN */
 	ret
 	sbrs r24,3                   /* P_EXIT_REQUEST */
 	rjmp .L_ef_check
-	ldi r24,lo8(0x83A1)
-	ldi r25,hi8(0x83A1)
-	ldi r22,126
-	call ArcadeWriteTile
+	ldi r24,0xA1
+	rcall .L_ef_wr
 	ldi r24,lo8(0x83A2)
 	ldi r25,hi8(0x83A2)
 	call ArcadeReadTile
 	subi r24,14
 	cpi r24,2
 	brsh 1f
-	ldi r24,lo8(0x83A2)
-	ldi r25,hi8(0x83A2)
-	ldi r22,126
-	call ArcadeWriteTile
+	ldi r24,0xA2
+	rcall .L_ef_wr
 1:
-	ldi r24,lo8(0x83C1)
-	ldi r25,hi8(0x83C1)
-	ldi r22,126
-	call ArcadeWriteTile
-	ldi r24,lo8(0x83C2)
-	ldi r25,hi8(0x83C2)
-	ldi r22,126
-	call ArcadeWriteTile
-	ldi r24,lo8(0x83E1)
-	ldi r25,hi8(0x83E1)
-	ldi r22,126
-	call ArcadeWriteTile
-	ldi r24,lo8(0x83E2)
-	ldi r25,hi8(0x83E2)
-	ldi r22,126
-	call ArcadeWriteTile
+	ldi r24,0xC1
+	rcall .L_ef_wr
+	ldi r24,0xC2
+	rcall .L_ef_wr
+	ldi r24,0xE1
+	rcall .L_ef_wr
+	ldi r24,0xE2
+	rcall .L_ef_wr
 	lds r24,arcade_progress+0
 	ori r24,16
 	sts arcade_progress+0,r24
@@ -256,18 +226,8 @@ ArcadeEscapeFrame:
 	sbrc r24,0
 	rjmp .L_ef_timer_do
 	sts arcade_progress+1,r1
-	ldi r30,lo8(arcade_enemies)
-	ldi r31,hi8(arcade_enemies)
-	ldi r18,8
-	clr r25
-2:
-	ldd r19,Z+2
-	sbrc r19,7
-	inc r25
-	adiw r30,11
-	dec r18
-	brne 2b
-	cpi r25,7
+	rcall .L_prog_cnt_act
+	cpi r19,1                    /* 1 active == 7 inactive */
 	brne 3f
 	ori r24,1
 	sts arcade_game_state+35,r24
@@ -288,6 +248,34 @@ ArcadeEscapeFrame:
 4:
 	inc r24
 	sts arcade_progress+1,r24
+	ret
+.L_ef_wr:
+	ldi r25,0x83
+	ldi r22,126
+	jmp ArcadeWriteTile
+.L_prog_iso:
+	lds r24,arcade_progress+0
+	sbrc r24,7
+	rjmp 1f
+	lds r25,arcade_life+3
+	sbrs r25,7
+	clc
+	sbrc r25,7
+1:
+	sec
+	ret
+.L_prog_cnt_act:
+	ldi r30,lo8(arcade_enemies)
+	ldi r31,hi8(arcade_enemies)
+	ldi r25,8
+	clr r19
+2:
+	ldd r20,Z+2
+	sbrs r20,7
+	inc r19
+	adiw r30,11
+	dec r25
+	brne 2b
 	ret
 	.size ArcadeEscapeFrame,.-ArcadeEscapeFrame
 

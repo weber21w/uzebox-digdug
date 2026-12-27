@@ -39,10 +39,9 @@ ArcadeSoundPending:
 	.global ArcadeSoundInit
 	.type ArcadeSoundInit,@function
 ArcadeSoundInit:
-	ldi r30,lo8(arcade_sound_ram)
-	ldi r31,hi8(arcade_sound_ram)
+	clr r24
 	ldi r22,155
-	rcall .L_sd_clear
+	rcall .L_sd_clr_off
 	ldi r30,lo8(arcade_sound_rom+455)
 	ldi r31,hi8(arcade_sound_rom+455)
 	lpm r24,Z
@@ -59,13 +58,25 @@ ArcadeSoundInit:
 	.type ArcadeSoundClearRequests,@function
 ArcadeSoundClearRequests:
 	/* 0x9a80..0x9a9f maps cleanly to contiguous indices 0..30 (31 bytes). */
+	clr r24
+	ldi r22,31
+.L_sd_clr_off:
 	ldi r30,lo8(arcade_sound_ram)
 	ldi r31,hi8(arcade_sound_ram)
-	ldi r22,31
+	add r30,r24
+	adc r31,r1
 .L_sd_clear:
 	st Z+,r1
 	dec r22
 	brne .L_sd_clear
+	ret
+.L_sd_clr_req_act:
+	ldi r30,lo8(arcade_sound_ram)
+	ldi r31,hi8(arcade_sound_ram)
+	add r30,r24
+	adc r31,r1
+	st Z,r1
+	std Z+21,r1
 	ret
 	.size ArcadeSoundClearRequests,.-ArcadeSoundClearRequests
 
@@ -124,24 +135,18 @@ Track:
 .L_tr_init:
 	inc r24
 	st X,r24
-	ldi r30,lo8(arcade_sound_ram+84)
-	ldi r31,hi8(arcade_sound_ram+84)
-	add r30,r15
-	adc r31,r1
+	ldi r24,84
+	add r24,r15
 	mov r22,r14
-	rcall .L_sd_clear
-	ldi r30,lo8(arcade_sound_ram+42)
-	ldi r31,hi8(arcade_sound_ram+42)
-	add r30,r15
-	adc r31,r1
+	rcall .L_sd_clr_off
+	ldi r24,42
+	add r24,r15
 	mov r22,r14
-	rcall .L_sd_clear
+	rcall .L_sd_clr_off
 .L_tr_voice:
 	/* tick = ++arcade_sound_ram[42 + stream] */
-	ldi r26,lo8(arcade_sound_ram+42)
-	ldi r27,hi8(arcade_sound_ram+42)
-	add r26,r15
-	adc r27,r1
+	ldi r24,42
+	rcall .L_tr_x_s
 	ld r22,X
 	inc r22
 	st X,r22
@@ -154,10 +159,10 @@ Track:
 	adc r31,r1
 	lpm r24,Z+
 	lpm r25,Z
-	ldi r26,lo8(arcade_sound_ram+84)
-	ldi r27,hi8(arcade_sound_ram+84)
-	add r26,r15
-	adc r27,r1
+	push r24
+	ldi r24,84
+	rcall .L_tr_x_s
+	pop r24
 	ld r18,X
 	add r24,r18
 	adc r25,r1
@@ -280,17 +285,13 @@ Track:
 	clr r1
 	cp r24,r22
 	brne .L_tr_next_voice
-	ldi r26,lo8(arcade_sound_ram+84)
-	ldi r27,hi8(arcade_sound_ram+84)
-	add r26,r15
-	adc r27,r1
+	ldi r24,84
+	rcall .L_tr_x_s
 	ld r24,X
 	subi r24,-2
 	st X,r24
-	ldi r26,lo8(arcade_sound_ram+42)
-	ldi r27,hi8(arcade_sound_ram+42)
-	add r26,r15
-	adc r27,r1
+	ldi r24,42
+	rcall .L_tr_x_s
 	st X,r1
 .L_tr_next_voice:
 	dec r14
@@ -333,14 +334,14 @@ Track:
 .L_tr_complete:
 	cpi r16,1
 	brne .L_tr_c12
-	sts arcade_sound_ram+20,r1
-	sts arcade_sound_ram+41,r1
+	ldi r24,20
+	rcall .L_sd_clr_req_act
 	rjmp .L_tr_ret
 .L_tr_c12:
 	cpi r16,12
 	brne .L_tr_c49
-	sts arcade_sound_ram+13,r1
-	sts arcade_sound_ram+34,r1
+	ldi r24,13
+	rcall .L_sd_clr_req_act
 	rjmp .L_tr_ret
 .L_tr_c49:
 	mov r24,r16
@@ -352,12 +353,12 @@ Track:
 	cpi r16,8
 	brne .L_tr_c697
 .L_tr_c458:
-	sts arcade_sound_ram+6,r1
-	sts arcade_sound_ram+9,r1
-	sts arcade_sound_ram+19,r1
-	sts arcade_sound_ram+27,r1
-	sts arcade_sound_ram+30,r1
-	sts arcade_sound_ram+40,r1
+	ldi r24,6
+	rcall .L_sd_clr_req_act
+	ldi r24,9
+	rcall .L_sd_clr_req_act
+	ldi r24,19
+	rcall .L_sd_clr_req_act
 	cpi r16,4
 	breq .L_tr_clr9
 	ldi r24,16
@@ -379,8 +380,8 @@ Track:
 	rjmp .L_tr_set_tempo17
 8:
 	/* id == 7 */
-	sts arcade_sound_ram+19,r1
-	sts arcade_sound_ram+40,r1
+	ldi r24,19
+	rcall .L_sd_clr_req_act
 	rjmp .L_tr_clr9
 .L_tr_c14:
 	ldi r20,4
@@ -390,14 +391,12 @@ Track:
 	cpi r16,19
 	brne .L_tr_ret
 .L_tr_clr_pair:
-	ldi r30,lo8(arcade_sound_ram+10)
-	ldi r31,hi8(arcade_sound_ram+10)
+	ldi r24,10
 	mov r22,r20
-	rcall .L_sd_clear
-	ldi r30,lo8(arcade_sound_ram+31)
-	ldi r31,hi8(arcade_sound_ram+31)
+	rcall .L_sd_clr_off
+	ldi r24,31
 	mov r22,r20
-	rcall .L_sd_clear
+	rcall .L_sd_clr_off
 .L_tr_ret:
 	pop r29
 	pop r28
@@ -407,6 +406,13 @@ Track:
 	pop r14
 	pop r13
 	pop r12
+	ret
+.L_tr_x_s:
+	ldi r26,lo8(arcade_sound_ram)
+	ldi r27,hi8(arcade_sound_ram)
+	add r24,r15
+	add r26,r24
+	adc r27,r1
 	ret
 	.size Track,.-Track
 
@@ -446,10 +452,9 @@ ArcadeSoundTick:
 	push r28
 	push r29
 	/* Clear 0x9b20..0x9b2f (indices 127..142, 16 bytes). */
-	ldi r30,lo8(arcade_sound_ram+127)
-	ldi r31,hi8(arcade_sound_ram+127)
+	ldi r24,127
 	ldi r22,16
-	rcall .L_sd_clear
+	rcall .L_sd_clr_off
 	lds r17,arcade_sound_mode
 	andi r17,2
 	breq .L_st_gameplay
@@ -457,32 +462,27 @@ ArcadeSoundTick:
 	sbrs r24,4
 	rjmp .L_st_attract_clear
 	/* ClearRange(0x9a80, 40) -> contiguous indices 0..38 (39 bytes). */
-	ldi r30,lo8(arcade_sound_ram)
-	ldi r31,hi8(arcade_sound_ram)
+	clr r24
 	ldi r22,39
-	rcall .L_sd_clear
+	rcall .L_sd_clr_off
 	rjmp .L_st_done
 .L_st_attract_clear:
-	ldi r30,lo8(arcade_sound_ram)
-	ldi r31,hi8(arcade_sound_ram)
+	clr r24
 	ldi r22,10
-	rcall .L_sd_clear
-	ldi r30,lo8(arcade_sound_ram+21)
-	ldi r31,hi8(arcade_sound_ram+21)
+	rcall .L_sd_clr_off
+	ldi r24,21
 	ldi r22,10
-	rcall .L_sd_clear
-	sts arcade_sound_ram+14,r1
-	sts arcade_sound_ram+35,r1
-	ldi r30,lo8(arcade_sound_ram+16)
-	ldi r31,hi8(arcade_sound_ram+16)
+	rcall .L_sd_clr_off
+	ldi r24,14
+	rcall .L_sd_clr_req_act
+	ldi r24,16
 	ldi r22,3
-	rcall .L_sd_clear
-	ldi r30,lo8(arcade_sound_ram+37)
-	ldi r31,hi8(arcade_sound_ram+37)
+	rcall .L_sd_clr_off
+	ldi r24,37
 	ldi r22,3
-	rcall .L_sd_clear
-	sts arcade_sound_ram+20,r1
-	sts arcade_sound_ram+41,r1
+	rcall .L_sd_clr_off
+	ldi r24,20
+	rcall .L_sd_clr_req_act
 	rjmp .L_st_music
 .L_st_gameplay:
 	lds r24,arcade_sound_ram+146
@@ -507,9 +507,7 @@ ArcadeSoundTick:
 	ld r25,Z
 	tst r25
 	breq 2f
-	clr r22
-	ldi r20,1
-	rcall Track
+	rcall .L_st_sfx
 	rjmp .L_st_coin
 2:
 	dec r16
@@ -518,9 +516,7 @@ ArcadeSoundTick:
 	tst r24
 	breq 3f
 	ldi r24,17
-	clr r22
-	ldi r20,1
-	rcall Track
+	rcall .L_st_sfx
 	ldi r24,80
 	sts arcade_sound_ram+154,r24
 	rjmp .L_st_music
@@ -537,9 +533,7 @@ ArcadeSoundTick:
 	tst r24
 	breq .L_st_music
 	ldi r24,18
-	clr r22
-	ldi r20,1
-	rcall Track
+	rcall .L_st_sfx
 .L_st_music:
 	ldi r24,15
 	sts arcade_sound_ram+147,r24
@@ -569,9 +563,7 @@ ArcadeSoundTick:
 	tst r25
 	breq 7f
 	mov r24,r16
-	clr r22
-	ldi r20,1
-	rcall Track
+	rcall .L_st_sfx
 	rjmp .L_st_m14
 7:
 	inc r16
@@ -586,14 +578,12 @@ ArcadeSoundTick:
 	lds r24,arcade_sound_game_flags
 	sbrs r24,0
 	rjmp 8f
-	sts arcade_sound_ram+9,r1
-	sts arcade_sound_ram+30,r1
+	ldi r24,9
+	rcall .L_sd_clr_req_act
 	rjmp .L_st_check6
 8:
 	ldi r24,9
-	clr r22
-	ldi r20,1
-	rcall Track
+	rcall .L_st_sfx
 	rjmp .L_st_check19
 .L_st_check6:
 	lds r24,arcade_sound_ram+6
@@ -606,13 +596,11 @@ ArcadeSoundTick:
 	sbrc r24,7
 	rjmp .L_st_clr6
 	ldi r24,6
-	clr r22
-	ldi r20,1
-	rcall Track
+	rcall .L_st_sfx
 	rjmp .L_st_check19
 .L_st_clr6:
-	sts arcade_sound_ram+6,r1
-	sts arcade_sound_ram+27,r1
+	ldi r24,6
+	rcall .L_sd_clr_req_act
 .L_st_check19:
 	lds r24,arcade_sound_ram+19
 	tst r24
@@ -624,24 +612,23 @@ ArcadeSoundTick:
 	rjmp .L_st_clr19
 9:
 	ldi r24,19
-	clr r22
-	ldi r20,1
-	rcall Track
+	rcall .L_st_sfx
 	rjmp .L_st_coin
 .L_st_clr19:
-	sts arcade_sound_ram+19,r1
-	sts arcade_sound_ram+40,r1
+	ldi r24,19
+	rcall .L_sd_clr_req_act
 .L_st_coin:
 	lds r24,arcade_sound_ram
 	tst r24
 	breq .L_st_done
 	clr r24
-	clr r22
-	ldi r20,1
 	pop r29
 	pop r28
 	pop r17
 	pop r16
+.L_st_sfx:
+	clr r22
+	ldi r20,1
 	rjmp Track
 .L_st_done:
 	pop r29

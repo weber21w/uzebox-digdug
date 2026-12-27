@@ -189,83 +189,68 @@ Stamp:
 	breq 1f
 	ldi r28,4
 1:
-	/* Left column: 0, count*2, 4 */
-	clr r22
-	rcall ArcadeWriteTile
-	mov r29,r28
-2:
-	subi r16,lo8(-1)
-	sbci r17,hi8(-1)
-	movw r24,r16
-	ldi r22,2
-	rcall ArcadeWriteTile
-	dec r29
-	brne 2b
-	subi r16,lo8(-1)
-	sbci r17,hi8(-1)
-	movw r24,r16
-	ldi r22,4
-	rcall ArcadeWriteTile
-	/* Right column: address + 32 -> 1, count*3, 5.
-	 * Currently r17:r16 = addr + count + 1, so subtract (count + 1) and add 32. */
+	/* Left column (bit 7 = 0 -> 0, count*2, 4), then Right column (bit 7 = 1 -> 1, count*3, 5). */
+	rcall .L_st_vcol
 	ldi r24,31
 	sub r24,r28                  /* 31 - count = 32 - (count + 1) */
 	add r16,r24
 	adc r17,r1
-	movw r24,r16
-	ldi r22,1
-	rcall ArcadeWriteTile
+	ori r28,128
+	rcall .L_st_vcol
+	rjmp .L_st_pop
+.L_st_vcol:
+	ldi r22,0
+	rcall .L_st_vwr
 	mov r29,r28
-3:
+	andi r29,15
+2:
 	subi r16,lo8(-1)
 	sbci r17,hi8(-1)
-	movw r24,r16
-	ldi r22,3
-	rcall ArcadeWriteTile
+	ldi r22,2
+	rcall .L_st_vwr
 	dec r29
-	brne 3b
+	brne 2b
 	subi r16,lo8(-1)
 	sbci r17,hi8(-1)
+	ldi r22,4
+.L_st_vwr:
+	sbrc r28,7
+	inc r22
 	movw r24,r16
-	ldi r22,5
-	rjmp .L_st_tail
+	rjmp ArcadeWriteTile
 .L_st_horiz:
 	ldi r28,6
 	tst r20
 	breq 4f
 	ldi r28,4
 4:
-	ldi r22,10
-	rcall ArcadeWriteTile
-	movw r24,r16
-	adiw r24,1
-	ldi r22,11
-	rcall ArcadeWriteTile
+	ldi r29,10
+	rcall .L_st_hpair
+	ldi r29,8
 5:
 	subi r16,lo8(-32)
 	sbci r17,hi8(-32)
-	movw r24,r16
-	ldi r22,8
-	rcall ArcadeWriteTile
-	movw r24,r16
-	adiw r24,1
-	ldi r22,9
-	rcall ArcadeWriteTile
+	rcall .L_st_hpair
 	dec r28
 	brne 5b
 	subi r16,lo8(-32)
 	sbci r17,hi8(-32)
-	movw r24,r16
-	ldi r22,6
-	rcall ArcadeWriteTile
-	movw r24,r16
-	adiw r24,1
-	ldi r22,7
-.L_st_tail:
+	ldi r29,6
+	rcall .L_st_hpair
+.L_st_pop:
 	pop r29
 	pop r28
 	pop r17
 	pop r16
+	ret
+.L_st_hpair:
+	movw r24,r16
+	mov r22,r29
+	rcall ArcadeWriteTile
+	movw r24,r16
+	adiw r24,1
+	mov r22,r29
+	inc r22
 	rjmp ArcadeWriteTile
 	.size Stamp,.-Stamp
 
@@ -464,9 +449,11 @@ ArcadeTurnAllowed:
 	.global ArcadePlayerMoveTwo
 	.type ArcadePlayerMoveTwo,@function
 ArcadePlayerMoveTwo:
-	lds r18,arcade_game_state+0
-	lds r19,arcade_game_state+1
-	lds r24,arcade_game_state+2
+	ldi r30,lo8(arcade_game_state)
+	ldi r31,hi8(arcade_game_state)
+	ld r18,Z
+	ldd r19,Z+1
+	ldd r24,Z+2
 	andi r24,15
 	breq 1f
 	cpi r24,2
@@ -500,7 +487,7 @@ ArcadePlayerMoveTwo:
 	cpi r24,1
 	brne .L_pmt_store
 	lds r24,arcade_camera_y
-	lds r25,arcade_game_state+1
+	ldd r25,Z+1
 	cp r19,r25
 	breq .L_pmt_store
 	brlo .L_pmt_top
@@ -515,8 +502,8 @@ ArcadePlayerMoveTwo:
 	cp r19,r24
 	brlo 5f
 .L_pmt_store:
-	sts arcade_game_state+0,r18
-	sts arcade_game_state+1,r19
+	st Z,r18
+	std Z+1,r19
 5:
 	ret
 	.size ArcadePlayerMoveTwo,.-ArcadePlayerMoveTwo
@@ -628,15 +615,18 @@ ArcadePlayerFrame:
 	cpi r22,7
 	brne .L_pf_rloop
 .L_pf_norock:
+	clt
+	rjmp 1f
+.L_pf_rockhit:
+	set
+1:
 	ldi r30,lo8(arcade_game_state)
 	ldi r31,hi8(arcade_game_state)
 	ldd r24,Z+5
 	andi r24,0xFB
+	brts 2f
 	rjmp .L_pf_rstore
-.L_pf_rockhit:
-	ldi r30,lo8(arcade_game_state)
-	ldi r31,hi8(arcade_game_state)
-	ldd r24,Z+5
+2:
 	ori r24,4
 .L_pf_rstore:
 	std Z+5,r24
@@ -657,13 +647,8 @@ ArcadePlayerFrame:
 	inc r24
 	std Z+6,r24
 	ldd r24,Z+5
-	sbrc r24,2
-	rjmp .L_pf_ret
-	pop r29
-	pop r28
-	pop r17
-	pop r16
-	rjmp ArcadePlayerMoveTwo
+	sbrs r24,2
+	rcall ArcadePlayerMoveTwo
 .L_pf_ret:
 	pop r29
 	pop r28
@@ -858,18 +843,15 @@ ArcadePlayerTerrain:
 	lds r19,arcade_game_state+12
 	sts arcade_game_state+11,r16
 	sts arcade_game_state+12,r17
+	lds r24,arcade_game_state+24
+	sbrc r24,0
+	rjmp .L_pt_ret
 	cp r18,r16
 	cpc r19,r17
 	breq .L_pt_same_quad
-	lds r24,arcade_game_state+24
-	sbrc r24,0
-	rjmp .L_pt_ret
 	rcall .L_pt_carve_front
 	rcall .L_pt_carve_front
 .L_pt_same_quad:
-	lds r24,arcade_game_state+24
-	sbrc r24,0
-	rjmp .L_pt_ret
 	lds r29,arcade_game_state+3
 	mov r24,r28
 	eor r24,r29
@@ -903,15 +885,9 @@ ArcadePlayerTerrain:
 	ldi r28,1
 2:
 	/* Select (off_a, off_b, ca, cb) from .L_pt_tbl[dir*2]. */
-	cpi r22,8
-	brsh .L_pt_ret
-	sbrc r22,0
-	rjmp .L_pt_ret
-	ldi r30,lo8(.L_pt_tbl)
-	ldi r31,hi8(.L_pt_tbl)
-	lsl r22
-	add r30,r22
-	adc r31,r1
+	mov r24,r22
+	rcall .L_pt_tbl_ptr
+	brcc .L_pt_ret
 	lpm r24,Z+                   /* off_a */
 	lpm r20,Z+                   /* off_b */
 	lpm r22,Z+                   /* ca */
@@ -929,6 +905,23 @@ ArcadePlayerTerrain:
 	pop r28
 	pop r17
 	pop r16
+	ret
+
+.L_pt_tbl_ptr:
+	cpi r24,8
+	brsh 1f
+	sbrc r24,0
+1:
+	rjmp 2f
+	ldi r30,lo8(.L_pt_tbl)
+	ldi r31,hi8(.L_pt_tbl)
+	lsl r24
+	add r30,r24
+	adc r31,r1
+	sec
+	ret
+2:
+	clc
 	ret
 
 .L_pt_add_s8:
@@ -988,17 +981,12 @@ ArcadePlayerTerrain:
 
 /* Carve front on q0 in r17:r16 for direction in r28 (preserves r16,r17,r28). */
 .L_pt_carve_front:
-	cpi r28,8
-	brsh .L_ptf_ret
-	sbrc r28,0
-	ret
-	push r28
-	ldi r30,lo8(.L_pt_tbl)
-	ldi r31,hi8(.L_pt_tbl)
 	mov r24,r28
-	lsl r24
-	add r30,r24
-	adc r31,r1
+	rcall .L_pt_tbl_ptr
+	brcs 1f
+	ret
+1:
+	push r28
 	lpm r24,Z+                   /* off_a */
 	lpm r29,Z                    /* off_b (r29 is free before .L_pt_same_quad!) */
 	ldi r20,1
@@ -1095,10 +1083,12 @@ ArcadePlayerTerrain:
 	.global ArcadeGameTicks
 	.type ArcadeGameTicks,@function
 ArcadeGameTicks:
-	lds r20,arcade_game_state+13
-	lds r21,arcade_game_state+14
-	lds r22,arcade_game_state+15
-	lds r23,arcade_game_state+16
+	ldi r30,lo8(arcade_game_state+13)
+	ldi r31,hi8(arcade_game_state+13)
+	ld r20,Z
+	ldd r21,Z+1
+	ldd r22,Z+2
+	ldd r23,Z+3
 	/* remainder += 217003 (0x00034FAB) */
 	subi r20,lo8(-217003)
 	sbci r21,hi8(-217003)
@@ -1120,9 +1110,9 @@ ArcadeGameTicks:
 	sbci r23,0x01
 	ldi r24,2
 1:
-	sts arcade_game_state+13,r20
-	sts arcade_game_state+14,r21
-	sts arcade_game_state+15,r22
-	sts arcade_game_state+16,r23
+	st Z,r20
+	std Z+1,r21
+	std Z+2,r22
+	std Z+3,r23
 	ret
 	.size ArcadeGameTicks,.-ArcadeGameTicks

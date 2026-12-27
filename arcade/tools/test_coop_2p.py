@@ -268,7 +268,7 @@ def main():
         health()
         results['team_wipe_respawn'] = dict(lives_after=life()[2], coop_hex=hex(coop()))
 
-        # 8. HSYNC Scanline Profile during heavy simultaneous 2P gameplay!
+        # 8. HSYNC Scanline Profile + 2P VBlank sync_pulse headroom during heavy simultaneous 2P gameplay!
         s.command('SCANLINE_PROFILE CLEAR')
         s.command('SCANLINE_PROFILE ENABLE')
         s.command('SET_INPUT 0 129 60')   # P1 RIGHT + PUMP
@@ -286,6 +286,58 @@ def main():
         health()
         bad_rows = [r for r in rows.get('rows', []) if r.get('min_cycles', 1820) != 1820 or r.get('max_cycles', 1820) != 1820]
         assert not bad_rows, f'Bad HSYNC scanlines detected: {bad_rows[:5]}'
+        # Measure 2P ProcessSprites end sync_pulse headroom (Build 1 was 224 = 1 scanline margin; Build 2 >= 232!)
+        pulses_2p = []
+        for _ in range(12):
+            s.run_to('ProcessSprites')
+            s.step_out()
+            ph = s.memory('sync_phase', 1)[0]
+            pu = s.memory('sync_pulse', 1)[0]
+            pulses_2p.append(262 if ph == 0 else pu)
+        min_pulse_2p = min(pulses_2p)
+        assert min_pulse_2p >= 232, f'Expected 2P VBlank sync_pulse >= 232 (10+ scanlines headroom), got {min_pulse_2p} ({pulses_2p})'
+        results['vblank_2p_sync_pulse'] = dict(min=min_pulse_2p, margin_scanlines=min_pulse_2p - 223)
+
+        # 9. Verify ALL debug cheats removed + Local in-game BACK/QUIT pause menu!
+        sync()
+        rnd_before = gs()[7]
+        # Press X(0x200), Y(0x002), L(0x400), R(0x800) -> MUST NOT skip level!
+        for btn in (0x200, 0x002, 0x400, 0x800):
+            s.command(f'SET_INPUT 0 {btn} 4')
+            s.frames(6); sync()
+            assert gs()[7] == rnd_before and s.memory('arcade_requested_round', 1)[0] == 0, f'Debug cheat btn {btn:#x} still active!'
+        # Press START -> opens BACK/QUIT menu & pauses Local 2P!
+        s.command('SET_INPUT 0 8 2')
+        s.frames(4); sync()
+        assert s.memory('arcade_menu', 1)[0] == 1, f'START did not open menu: {s.memory("arcade_menu", 1)}'
+        assert gs()[19] == 1, 'Local 2P did not pause when menu opened'
+        # Verify centered VRAM box shows " ▶ BACK " / "   QUIT " after ProcessSprites!
+        s.run_to('ProcessSprites'); s.step_out()
+        shot('coop_menu_back')
+        c_row = (cam() >> 3) + 10
+        v_top = s.read_sram(vbase + c_row * 28 + 10, 8)
+        v_bot = s.read_sram(vbase + (c_row + 1) * 28 + 10, 8)
+        assert v_top == [255, 254, 255, 225, 224, 226, 234, 255], f'Menu row 0 mismatch: {v_top}'
+        assert v_bot == [255, 255, 255, 240, 244, 232, 243, 255], f'Menu row 1 mismatch: {v_bot}'
+        # DOWN moves arrow to QUIT, B closes menu and resumes!
+        s.command('SET_INPUT 0 32 2')
+        s.frames(4); sync()
+        assert s.memory('arcade_menu', 1)[0] == 3
+        s.command('SET_INPUT 0 1 2')
+        s.frames(4); sync()
+        assert s.memory('arcade_menu', 1)[0] == 0 and gs()[19] == 0, 'B did not close menu & unpause'
+        # SELECT opens menu, DOWN -> QUIT, START -> returns cleanly to Title!
+        s.command('SET_INPUT 0 4 2')
+        s.frames(4); sync()
+        assert s.memory('arcade_menu', 1)[0] == 1
+        s.command('SET_INPUT 0 32 2')
+        s.frames(4); sync()
+        s.command('SET_INPUT 0 8 2')
+        s.frames(16); sync()
+        assert (s.memory('arcade_intro', 1)[0] & 128) != 0, 'QUIT from in-game menu did not return to Title!'
+        assert s.memory('arcade_menu', 1)[0] == 0
+        results['menu_and_no_cheats'] = 'PASS'
+
         results['scanline_profile'] = dict(status=prof, total_rows=len(rows.get('rows', [])), bad_rows=len(bad_rows))
         results['stack'] = s.stack_usage()
         print('PASS:', json.dumps(results, indent=2))

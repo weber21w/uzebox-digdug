@@ -48,11 +48,13 @@ ArcadeFruitValue:
 	.global ArcadeFruitInit
 	.type ArcadeFruitInit,@function
 ArcadeFruitInit:
-	sts arcade_fruit+0,r1
-	sts arcade_fruit+1,r1
-	sts arcade_fruit+2,r1
-	sts arcade_fruit+3,r1
-	sts arcade_fruit+4,r1
+	ldi r30,lo8(arcade_fruit)
+	ldi r31,hi8(arcade_fruit)
+	ldi r24,5
+1:
+	st Z+,r1
+	dec r24
+	brne 1b
 	lds r24,arcade_game_state+35
 	andi r24,0x9F
 	sts arcade_game_state+35,r24
@@ -83,14 +85,16 @@ ArcadeFruitFrame:
 	lds r24,arcade_life+3
 	sbrc r24,7
 	ret
-	lds r18,arcade_fruit+0       /* count */
-	lds r26,arcade_fruit+1       /* timer lo */
-	lds r27,arcade_fruit+2       /* timer hi */
-	lds r19,arcade_fruit+4       /* state */
+	ldi r30,lo8(arcade_fruit)
+	ldi r31,hi8(arcade_fruit)
+	ld r18,Z                     /* count */
+	ldd r26,Z+1                  /* timer lo */
+	ldd r27,Z+2                  /* timer hi */
+	ldd r19,Z+4                  /* state */
 	sbrs r19,0                   /* F_ROCK */
 	rjmp 1f
 	andi r19,0xFE
-	sts arcade_fruit+4,r19
+	std Z+4,r19
 	inc r18
 1:
 	lds r20,arcade_game_state+35
@@ -100,10 +104,10 @@ ArcadeFruitFrame:
 	ori r20,32
 	sts arcade_game_state+35,r20
 	ldi r24,70
-	sts arcade_fruit+3,r24
+	std Z+3,r24
 	andi r19,0xBF
 	ori r19,128
-	sts arcade_fruit+4,r19
+	std Z+4,r19
 	ldi r18,3
 	rjmp .L_ff_save
 2:
@@ -115,7 +119,7 @@ ArcadeFruitFrame:
 	cpc r27,r24
 	brne 3f
 	andi r19,0x7F
-	sts arcade_fruit+4,r19
+	std Z+4,r19
 	andi r20,0xDF
 	sts arcade_game_state+35,r20
 	rjmp .L_ff_save
@@ -153,11 +157,11 @@ ArcadeFruitFrame:
 4:
 	sbrs r20,6
 	rjmp .L_ff_save
-	lds r24,arcade_fruit+3
+	ldd r24,Z+3
 	tst r24
 	breq .L_ff_save
 	dec r24
-	sts arcade_fruit+3,r24
+	std Z+3,r24
 	cpi r24,68
 	brne 5f
 	/* Only push when actually calling ArcadeLifeSound(19)! */
@@ -180,7 +184,7 @@ ArcadeFruitFrame:
 	pop r27
 	pop r26
 	pop r18
-	rjmp .L_ff_save
+	rjmp .L_ff_save_z
 5:
 	cpi r24,2
 	brne 6f
@@ -188,16 +192,20 @@ ArcadeFruitFrame:
 	lds r24,arcade_fruit+4
 	andi r24,0xBB
 	sts arcade_fruit+4,r24
-	rjmp .L_ff_save
+	rjmp .L_ff_save_z
 6:
 	cpi r24,1
 	brne .L_ff_save
-	sts arcade_fruit+3,r1
+	std Z+3,r1
 	andi r20,0xBF
 	sts arcade_game_state+35,r20
+	rjmp .L_ff_save
+.L_ff_save_z:
+	ldi r30,lo8(arcade_fruit)
+	ldi r31,hi8(arcade_fruit)
 .L_ff_save:
-	sts arcade_fruit+0,r18
-	sts arcade_fruit+1,r26
-	sts arcade_fruit+2,r27
+	st Z,r18
+	std Z+1,r26
+	std Z+2,r27
 	ret
 	.size ArcadeFruitFrame,.-ArcadeFruitFrame

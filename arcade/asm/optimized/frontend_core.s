@@ -186,27 +186,28 @@ ArcadeContinueInit:
 	cpi r30,lo8(vram+1008)
 	cpc r31,r25
 	brne 1b
-	ldi r22,lo8(heading.2192)
-	ldi r23,hi8(heading.2192)
-	ldi r24,lo8(230)
-	ldi r25,hi8(230)
+	ldi r26,lo8(.L_ci_tbl)
+	ldi r27,hi8(.L_ci_tbl)
+	ldi r20,4
+2:
+	movw r30,r26
+	lpm r24,Z+
+	lpm r25,Z+
+	lpm r22,Z+
+	lpm r23,Z+
+	movw r26,r30
+	push r20
+	push r26
+	push r27
 	rcall ContinueText
-	ldi r22,lo8(pump.2193)
-	ldi r23,hi8(pump.2193)
-	ldi r24,lo8(345)
-	ldi r25,hi8(345)
-	rcall ContinueText
-	ldi r22,lo8(start.2194)
-	ldi r23,hi8(start.2194)
-	ldi r24,lo8(398)
-	ldi r25,hi8(398)
-	rcall ContinueText
-	ldi r22,lo8(before.2195)
-	ldi r23,hi8(before.2195)
-	ldi r24,lo8(537)
-	ldi r25,hi8(537)
-	rcall ContinueText
+	pop r27
+	pop r26
+	pop r20
+	dec r20
+	brne 2b
 	rjmp ContinueClock
+.L_ci_tbl:
+	.word 230,heading.2192,345,pump.2193,398,start.2194,537,before.2195
 	.size ArcadeContinueInit,.-ArcadeContinueInit
 
 	.section .text.ArcadeContinueTick,"ax",@progbits
@@ -261,19 +262,8 @@ ArcadeDemoStep:
 	lds r25,arcade_demo+2
 	sbiw r24,0
 	brne .L_ads_dec
-	ldi r30,lo8(arcade_demo_scripts+1)
-	ldi r31,hi8(arcade_demo_scripts+1)
-	lds r18,arcade_intro
-	sbrs r18,1
-	rjmp 1f
-	subi r30,lo8(-138)
-	sbci r31,hi8(-138)
-1:
-	ldi r18,3
-	mul r20,r18
-	add r30,r0
-	adc r31,r1
-	clr r1
+	rcall .L_ad_ptr
+	adiw r30,1
 	/* Duration is stored big-endian at bytes +1 (hi), +2 (lo). */
 	lpm r25,Z+
 	lpm r24,Z
@@ -293,26 +283,31 @@ ArcadeDemoStep:
 	sts arcade_demo+2,r25
 	ldi r24,1
 	ret
+.L_ad_ptr:
+	ldi r30,lo8(arcade_demo_scripts)
+	ldi r31,hi8(arcade_demo_scripts)
+	lds r18,arcade_intro
+	sbrc r18,1
+	adiw r30,63
+	sbrc r18,1
+	adiw r30,63
+	sbrc r18,1
+	adiw r30,12
+	ldi r18,3
+	mul r20,r18
+	add r30,r0
+	adc r31,r1
+	clr r1
+	ret
 	.size ArcadeDemoStep,.-ArcadeDemoStep
 
 	.section .text.ArcadeDemoCommand,"ax",@progbits
 .global ArcadeDemoCommand
 	.type ArcadeDemoCommand,@function
 ArcadeDemoCommand:
-	ldi r30,lo8(arcade_demo_scripts-3)
-	ldi r31,hi8(arcade_demo_scripts-3)
-	lds r24,arcade_intro
-	sbrs r24,1
-	rjmp 1f
-	subi r30,lo8(-138)
-	sbci r31,hi8(-138)
-1:
-	lds r24,arcade_demo
-	ldi r25,3
-	mul r24,r25
-	add r30,r0
-	adc r31,r1
-	clr r1
+	lds r20,arcade_demo
+	dec r20
+	rcall .L_ad_ptr
 	lpm r24,Z
 	ret
 	.size ArcadeDemoCommand,.-ArcadeDemoCommand

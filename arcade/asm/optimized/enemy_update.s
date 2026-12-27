@@ -43,13 +43,9 @@ ArcadeEnemyUpdate:
 .L358:
 	sbrs r24,7
 	rjmp .L360
-	sbrc r24,0
-	rjmp .L373
 	ldi r25,lo8(34)
-	rjmp .L361
-.L373:
+	sbrc r24,0
 	ldi r25,lo8(38)
-.L361:
 	std Y+8,r25
 .L360:
 	andi r24,lo8(124)
@@ -61,7 +57,7 @@ ArcadeEnemyUpdate:
 	sbrs r24,7
 	rjmp .L363
 	mov r24,r16
-	inc r24
+	subi r24,lo8(-65)            /* (slot + 1) | 0x40 (also zero H_TIMER) */
 	call CoopUntetherSlot
 .L363:
 	ld r25,Y
@@ -71,28 +67,16 @@ ArcadeEnemyUpdate:
 	sbrs r25,1
 	rjmp .L365
 .LBB98:
-	ldi r30,lo8(arcade_game_state+45)
-	ldi r31,hi8(arcade_game_state+45)
-	add r30,r16
-	adc r31,r1
-	ld r24,Z
-	subi r24,lo8(-(1))
-	st Z,r24
+	rcall .L_eu_inc45
+	ldi r19,lo8(40)
 	sbrc r25,0
-	rjmp .L374
-	ldi r25,lo8(40)
-	rjmp .L366
-.L374:
-	ldi r25,lo8(42)
-.L366:
+	ldi r19,lo8(42)
 	andi r24,lo8(15)
-	ldi r18,lo8(1)
 	cpi r24,lo8(8)
-	brlo .L367
-	ldi r18,0
+	brsh .L367
+	inc r19
 .L367:
-	add r25,r18
-	std Y+8,r25
+	std Y+8,r19
 .LBE98:
 	rjmp .L364
 .L365:
@@ -108,33 +92,21 @@ ArcadeEnemyUpdate:
 	rjmp .L364
 .L368:
 .LBB99:
-	ldi r30,lo8(arcade_game_state+45)
-	ldi r31,hi8(arcade_game_state+45)
-	add r30,r16
-	adc r31,r1
-	ld r24,Z
-	subi r24,lo8(-(1))
-	st Z,r24
+	rcall .L_eu_inc45
 	tst r18
 	breq .L369
 	andi r24,lo8(7)
-	cpi r24,lo8(4)
-	brsh .L375
-	ldi r24,lo8(36)
-	rjmp .L371
-.L375:
-	ldi r24,lo8(37)
-	rjmp .L371
+	ldi r19,lo8(36)
+	rjmp .L370
 .L369:
 	andi r24,lo8(15)
+	ldi r19,lo8(32)
+.L370:
 	cpi r24,lo8(4)
-	brsh .L376
-	ldi r24,lo8(32)
-	rjmp .L371
-.L376:
-	ldi r24,lo8(33)
+	brlo .L371
+	inc r19
 .L371:
-	std Y+8,r24
+	std Y+8,r19
 .L364:
 .LBE99:
 	lds r24,arcade_game_state+5
@@ -174,5 +146,14 @@ ArcadeEnemyUpdate:
 	pop r29
 	pop r28
 	pop r16
+	ret
+.L_eu_inc45:
+	ldi r30,lo8(arcade_game_state+45)
+	ldi r31,hi8(arcade_game_state+45)
+	add r30,r16
+	adc r31,r1
+	ld r24,Z
+	inc r24
+	st Z,r24
 	ret
 	.size	ArcadeEnemyUpdate, .-ArcadeEnemyUpdate

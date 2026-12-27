@@ -103,12 +103,23 @@ for code in (14,15):
 for code in range(0x1a,0x34):
     tiles.append([STD_TO_EXT[(white if mask(code,x,y) else 0)|((white if mask(code,x+1,y) else 0)<<4)] for y in range(8) for x in range(0,8,2)])
 while len(tiles)<128:tiles.append([0]*32)
-# Boot-only crosshatch cells occupy three formerly unused padding slots.
+# Boot crosshatch slots 124/125 retained; slot 126 holds bright-yellow cursor arrow (VRAM 254).
 # Native HUD blank/flag cells 122/123 and the black cell 127 remain intact.
-for tile,vertical,horizontal in ((124,True,True),(125,False,True),(126,True,False)):
+for tile,vertical,horizontal in ((124,True,True),(125,False,True)):
     tiles[tile]=[STD_TO_EXT[(white if (vertical and x==0) or (horizontal and y==0) else 0)|
                           ((white if horizontal and y==0 else 0)<<4)]
                  for y in range(8) for x in range(0,8,2)]
+menu_cursor=(
+    '..1.....',
+    '..11....',
+    '..111...',
+    '..1111..',
+    '..111...',
+    '..11....',
+    '..1.....',
+    '........',
+)
+tiles[126]=[STD_TO_EXT[(4 if menu_cursor[y][x]=='1' else 0)|((4 if menu_cursor[y][x+1]=='1' else 0)<<4)] for y in range(8) for x in range(0,8,2)]
 # Depth-independent sky/blank cells have identical pixels and native codes.
 # Canonicalize their terrain writes to depth0, using sixteen duplicate slots
 # for stationary-rock quadrants composited over the retained soil textures.

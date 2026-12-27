@@ -126,10 +126,9 @@ ArcadeHighScore:
 	.type ArcadeHudRound,@function
 ArcadeHudRound:
 	/* Zero division calls (__udivmodqi4 eliminated!), 0 pushes! */
-	ldi r24,lo8(arcade_game_tiles+113*32)
-	ldi r25,hi8(arcade_game_tiles+113*32)
-	sts arcade_hud_pointers+50,r24
-	sts arcade_hud_pointers+51,r25
+	ldi r24,25
+	ldi r22,113
+	rcall HudTile
 	lds r18,arcade_game_state+7  /* round (0..255) */
 	clr r19                      /* hundreds */
 1:
@@ -255,14 +254,12 @@ ArcadeLifeScoreChanged:
 	.global ArcadeLifeLivesChanged
 	.type ArcadeLifeLivesChanged,@function
 ArcadeLifeLivesChanged:
-	ldi r24,lo8(arcade_game_tiles+90*32)
-	ldi r25,hi8(arcade_game_tiles+90*32)
-	sts arcade_hud_pointers+42,r24
-	sts arcade_hud_pointers+43,r25
-	ldi r24,lo8(arcade_game_tiles+91*32)
-	ldi r25,hi8(arcade_game_tiles+91*32)
-	sts arcade_hud_pointers+44,r24
-	sts arcade_hud_pointers+45,r25
+	ldi r24,21
+	ldi r22,90
+	rcall HudTile
+	ldi r24,22
+	ldi r22,91
+	rcall HudTile
 	lds r22,arcade_life+2
 	cpi r22,10
 	brlo 1f
@@ -277,11 +274,13 @@ ArcadeLifeLivesChanged:
 	.global ArcadeLifeInit
 	.type ArcadeLifeInit,@function
 ArcadeLifeInit:
-	sts arcade_life+0,r1
-	sts arcade_life+1,r1
-	sts arcade_life+3,r1
+	ldi r30,lo8(arcade_life)
+	ldi r31,hi8(arcade_life)
+	st Z+,r1
+	st Z+,r1
 	ldi r24,2
-	sts arcade_life+2,r24
+	st Z+,r24
+	st Z,r1
 	rcall ArcadeLifeLivesChanged
 	rjmp ArcadeLifeScoreChanged
 	.size ArcadeLifeInit,.-ArcadeLifeInit
@@ -359,13 +358,15 @@ ArcadeGameOverTextVisible:
 	.type ArcadeLifeFrame,@function
 ArcadeLifeFrame:
 	/* Fast 0-push path for normal active gameplay (phase==0 && !(G_FLAGS&128))! */
-	lds r25,arcade_life+3
+	ldi r30,lo8(arcade_life)
+	ldi r31,hi8(arcade_life)
+	ldd r25,Z+3
 	sbrs r25,7
 	rjmp 1f
 	clr r24
 	ret
 1:
-	lds r25,arcade_life+0
+	ld r25,Z
 	tst r25
 	breq 18f
 	rjmp .L_lf_not_active
@@ -377,9 +378,9 @@ ArcadeLifeFrame:
 	sbrc r24,1
 	rjmp .L_lf_ret0
 	/* Active death animation timer countdown. */
-	lds r24,arcade_life+1
+	ldd r24,Z+1
 	dec r24
-	sts arcade_life+1,r24
+	std Z+1,r24
 	cpi r24,100
 	brne .L_lf_d80
 	rcall ArcadePopupClear
@@ -450,9 +451,9 @@ ArcadeLifeFrame:
 	ldi r24,80
 	sts arcade_game_state+1,r24
 	ldi r24,1
-	sts arcade_life+0,r24
+	st Z,r24
 	ldi r24,60
-	sts arcade_life+1,r24
+	std Z+1,r24
 .L_lf_ret1:
 	ldi r24,1
 	ret
@@ -475,7 +476,7 @@ ArcadeLifeFrame:
 	breq .L_lf_ret1
 	cpi r25,6                    /* LIFE_GAME_OVER */
 	brne .L_lf_chk2
-	lds r25,arcade_life+1
+	ldd r25,Z+1
 	tst r25
 	breq 5f
 	cpi r25,56
@@ -484,11 +485,11 @@ ArcadeLifeFrame:
 	brne .L_lf_ret1
 6:
 	dec r25
-	sts arcade_life+1,r25
+	std Z+1,r25
 	rjmp .L_lf_ret1
 5:
 	ldi r24,7
-	sts arcade_life+0,r24
+	st Z,r24
 	rjmp .L_lf_ret1
 .L_lf_chk2:
 	cpi r25,2                    /* LIFE_RESTAGE */
@@ -505,9 +506,9 @@ ArcadeLifeFrame:
 	ori r24,32
 	sts arcade_game_state+5,r24
 	ldi r24,120
-	sts arcade_life+1,r24
+	std Z+1,r24
 	ldi r24,5
-	sts arcade_life+0,r24
+	st Z,r24
 	rjmp .L_lf_ret1
 .L_lf_chk5:
 	cpi r25,5                    /* LIFE_READY */
@@ -517,14 +518,14 @@ ArcadeLifeFrame:
 	brne 21f
 	ret
 21:
-	lds r24,arcade_life+1
+	ldd r24,Z+1
 	tst r24
 	breq 7f
 	dec r24
-	sts arcade_life+1,r24
+	std Z+1,r24
 	rjmp .L_lf_ret1
 7:
-	sts arcade_life+0,r1
+	st Z,r1
 	/* Fall through to active dead check (phase is still 5 != 1, so only if G_FLAGS&128). */
 	lds r18,arcade_game_state+5
 	sbrs r18,7
@@ -532,7 +533,10 @@ ArcadeLifeFrame:
 	lds r24,arcade_game_state+35
 	sbrc r24,1
 	rjmp .L_lf_ret0
-	rjmp .L_lf_active_dead_check
+	ldd r24,Z+1
+	dec r24
+	std Z+1,r24
+	rjmp .L_lf_d80
 .L_lf_post:
 	/* phase == 1 (LIFE_POST) */
 	lds r18,arcade_game_state+5
@@ -541,14 +545,14 @@ ArcadeLifeFrame:
 	lds r24,arcade_game_state+35
 	sbrc r24,1
 	rjmp .L_lf_ret0
-	lds r24,arcade_life+1
+	ldd r24,Z+1
 	tst r24
 	breq 8f
 	dec r24
-	sts arcade_life+1,r24
+	std Z+1,r24
 	rjmp .L_lf_ret1
 8:
-	lds r24,arcade_life+2
+	ldd r24,Z+2
 	tst r24
 	breq 9f
 	andi r18,87
@@ -558,22 +562,16 @@ ArcadeLifeFrame:
 	sts arcade_game_state+23,r24
 	sts arcade_game_state+24,r1
 	ldi r24,2
-	sts arcade_life+0,r24
+	st Z,r24
 	rjmp .L_lf_ret1
 9:
 	ldi r24,6
-	sts arcade_life+0,r24
+	st Z,r24
 	ldi r24,65
-	sts arcade_life+1,r24
+	std Z+1,r24
 	ldi r24,3
 	call ArcadeLifeSound
 	rjmp .L_lf_ret1
-.L_lf_active_dead_check:
-	/* Only reached if LIFE_READY just ended while already dead (matches C fallthrough). */
-	lds r24,arcade_life+1
-	dec r24
-	sts arcade_life+1,r24
-	rjmp .L_lf_d80
 
 .L_lf_spawn:
 	lds r24,arcade_game_state+7
